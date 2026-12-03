@@ -461,6 +461,7 @@
     const yLabel = state.sy === "t" ? "שיעור הצבעה (%)" : `% תמיכה בגוש ${BLOCS[+state.sy.slice(1)]}`;
 
     const note = [];
+    if (k !== state.k) note.push(`שימו לב: הגרף מציג את בחירות ${eLabel(k)}, כי מערכת הבחירות כאן נבחרת בנפרד מהסרגל העליון (${eLabel(state.k)}).`);
     if (state.sx === "c" && k !== 24 && k !== 25) note.push("האשכול הוא נתון 2021, ולכן יש פער שנים מול מערכת הבחירות שנבחרה.");
     if (["bag", "ub", "dr"].includes(state.sx)) note.push("מדדי החינוך לפי מהדורת הלמ״ס של אותה שנה (2020-2022).");
     if (["inc", "deg"].includes(state.sx)) note.push("הכנסה ותואר הם נתוני 2021 ברמת רשות עירונית.");

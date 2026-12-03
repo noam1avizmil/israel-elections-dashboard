@@ -101,8 +101,31 @@ def restructure(doc):
     _replace_in_paragraph(Paragraph(new_p, anchor._parent), anchor_text, new_text)
 
 
+# Table 1: the 2009 locality totals used by the dashboard (bot review, 3.12)
+TABLE1_NEW_ROW_AFTER = "קלפיות 2009"
+TABLE1_NEW_ROW = ["סיכומי 2009 ברמת יישוב (צבירה של הקלפיות)", "יישוב במערכת בחירות",
+                  "מערכת הבחירות + קוד יישוב", "1,156"]
+LIST_ITEM_PUNCT = ("כמה קולות קיבלה כל רשימה באותו יישוב ובאותן בחירות, ",
+                   "כמה קולות קיבלה כל רשימה באותו יישוב ובאותן בחירות.")
+
+
+def add_table1_row(doc):
+    table = doc.tables[0]
+    anchor = next(r for r in table.rows if r.cells[0].text.strip() == TABLE1_NEW_ROW_AFTER)
+    new_tr = copy.deepcopy(anchor._tr)
+    anchor._tr.addnext(new_tr)
+    from docx.table import _Row
+    row = _Row(new_tr, table)
+    for cell, text in zip(row.cells, TABLE1_NEW_ROW):
+        _replace_in_paragraph(cell.paragraphs[0], cell.paragraphs[0].text, text)
+
+
 def apply_part2_fixes(doc, data_csv):
     restructure(doc)
+    add_table1_row(doc)
+    old, new = LIST_ITEM_PUNCT
+    if not any(_replace_in_paragraph(p, old, new) for p in doc.paragraphs):
+        raise ValueError("list item not found")
     shares = other_shares_text(data_csv)
     for old, new in PARAGRAPH_REPLACEMENTS:
         new = new.replace("{OTHER_SHARES}", shares)
