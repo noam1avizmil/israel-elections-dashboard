@@ -22,7 +22,7 @@ PARAGRAPH_REPLACEMENTS = [
      "נקבע גוש: ימין, מרכז, שמאל, חרדים, ערביות או אחר, לפי טבלת התאמה מתועדת מטעמנו. "
      "״מרכז״ נוסף לרשימות כמו יש עתיד, כחול לבן והמחנה הממלכתי, ו״אחר״ לרשימות שלא שויכו לאף גוש."),
     ("והוא מאפשר להשוות מגמות בין מערכות שבהן הרשימות עצמן השתנו.",
-     "והוא מאפשר להשוות מגמות בין מערכות שבהן הרשימות עצמן השתנו. הטבלה המלאה מופיעה בנספח א. "
+     "והוא מאפשר להשוות מגמות בין מערכות שבהן הרשימות עצמן השתנו. הטבלה המלאה נמצאת בקובץ data/bloc_mapping.csv במאגר הקוד של הפרויקט. "
      "רשימות שלא סווגו נכללות ב״אחר״, וחלקן מהקולות הכשרים הוא {OTHER_SHARES}. "
      "חשוב לזכור שגוש אינו הרכב קבוע של מפלגות: המחנה הציוני (2015) מסווג שמאל וכחול לבן (2019) מסווג מרכז, "
      "ולכן חלק משינוי במגמת גוש יכול לנבוע מהסיווג עצמו ולא משינוי בהצבעה."),
@@ -122,8 +122,23 @@ def apply_part2_fixes(doc, data_csv):
         run._r.getparent().remove(run._r)
 
 
+def remove_blank_paragraphs(doc):
+    """Empty spacer lines (no text, no image, no page break) - layout only, content untouched."""
+    removed = 0
+    for p in list(doc.paragraphs):
+        el = p._p
+        if p.text.strip() or el.findall(".//" + qn("w:drawing")) or el.findall(".//" + qn("w:br")):
+            continue
+        if el.findall(".//" + qn("w:sectPr")):
+            continue  # paragraph carrying section settings (margins) must stay
+        el.getparent().remove(el)
+        removed += 1
+    return removed
+
+
 def normalize_format(doc):
     """Course rule: Arial 11, line spacing 1.5. Headings bigger than 11 are kept."""
+    remove_blank_paragraphs(doc)
     spacing = doc.styles.element.find(qn("w:docDefaults")).find(".//" + qn("w:spacing"))
     spacing.set(qn("w:line"), "360")
     for p in list(doc.paragraphs) + list(_iter_table_paragraphs(doc)):

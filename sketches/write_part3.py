@@ -139,7 +139,6 @@ def main():
     for chapter in (CONTENT, CONTENT4):
         doc.add_page_break()
         add_chapter(doc, chapter)
-    add_bloc_appendix(doc)
     add_ai_appendix(doc)
     normalize_format(doc)
     try:
@@ -150,6 +149,31 @@ def main():
     def words(content):
         return sum(len(t.replace("**", "").split()) for k, t in content if k in ("p", "h1", "h2"))
     print(f"saved. chapter-3 words: {words(CONTENT)}, chapter-4 words: {words(CONTENT4)}")
+
+
+PAIR_HEIGHT = Cm(6.2)  # both alternatives at the same height, side by side
+
+
+def add_image_pair(doc, paths):
+    """Two sketches in one row; first (alternative A) on the right - Hebrew reading order."""
+    table = doc.add_table(rows=1, cols=2)
+    table._tbl.tblPr.append(OxmlElement("w:bidiVisual"))
+    for cell, path in zip(table.rows[0].cells, paths):
+        p = cell.paragraphs[0]
+        p.alignment = 1
+        p.add_run().add_picture(str(path), height=PAIR_HEIGHT)
+    # keep each picture inside its half of the 16 cm text width
+    from docx.shared import Cm as _Cm
+    for cell in table.rows[0].cells:
+        for shape in cell._tc.iter(qn("wp:extent")):
+            cx, cy = int(shape.get("cx")), int(shape.get("cy"))
+            max_cx = _Cm(7.9)
+            if cx > max_cx:
+                shape.set("cx", str(max_cx)); shape.set("cy", str(int(cy * max_cx / cx)))
+        for ext in cell._tc.iter(qn("a:ext")):
+            cx, cy = int(ext.get("cx")), int(ext.get("cy"))
+            if cx > _Cm(7.9):
+                ext.set("cx", str(_Cm(7.9))); ext.set("cy", str(int(cy * _Cm(7.9) / cx)))
 
 
 def add_title_page(doc):
@@ -167,7 +191,7 @@ def add_title_page(doc):
 
 def add_ai_appendix(doc):
     doc.add_page_break()
-    add_text(doc, "נספח ב: שימוש ב-AI", size=12, bold_all=True)
+    add_text(doc, "נספח: שימוש ב-AI", size=12, bold_all=True)
     for line in AI_APPENDIX:
         add_text(doc, line)
 
@@ -186,6 +210,8 @@ def add_chapter(doc, content):
             p = doc.add_paragraph()
             p.alignment = 1
             p.add_run().add_picture(str(path), width=WIDTHS[width])
+        elif kind == "imgpair":
+            add_image_pair(doc, [SK / f for f in payload])
         elif kind == "cap":
             p = add_text(doc, payload, size=11)
             p.alignment = 1
