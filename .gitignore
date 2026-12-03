@@ -1,0 +1,12 @@
+# local working files - not part of the submission
+__pycache__/
+*.pyc
+Project_backup_before_part3.docx
+data/raw_bundle/bundle.zip
+data/*backup*
+data/*_v4*
+# private / not ours to publish: WhatsApp export, course slides, assignment brief, report drafts
+הקבוצה/
+מצגות הרצאות/
+*.pdf
+*.docx

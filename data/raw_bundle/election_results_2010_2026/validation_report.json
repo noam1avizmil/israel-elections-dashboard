@@ -1,0 +1,157 @@
+[
+  {
+    "knesset": 19,
+    "election_date": "2013-01-22",
+    "source_file": "knesset_19_2013_locality_results.csv",
+    "source_encoding": "utf-8-sig",
+    "source_sha256": "36f95c0a34a0c9023ca8bc501f270eb4bf1cc596231492054606a83a8e3f1ea7",
+    "rows": 1184,
+    "list_columns": 34,
+    "non_geographic_rows": [],
+    "sums": {
+      "eligible_voters": 5656705,
+      "voters": 3617857,
+      "invalid_votes": 38064,
+      "valid_votes": 3579793
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 20,
+    "election_date": "2015-03-17",
+    "source_file": "knesset_20_2015_locality_results.csv",
+    "source_encoding": "cp1255",
+    "source_sha256": "738c174278c98acd11bb3a486babfa722db6bf963dd87c80adeb1d6be17032eb",
+    "rows": 1196,
+    "list_columns": 26,
+    "non_geographic_rows": [
+      {
+        "code": "0",
+        "name": "",
+        "valid_votes": 232681
+      }
+    ],
+    "sums": {
+      "eligible_voters": 5881696,
+      "voters": 4254738,
+      "invalid_votes": 43854,
+      "valid_votes": 4210884
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 21,
+    "election_date": "2019-04-09",
+    "source_file": "knesset_21_2019_04_locality_results.csv",
+    "source_encoding": "cp1255",
+    "source_sha256": "cf9e5e3fabfcae15b22687c56d3e76045239ff17d86113b632eb4335488a0452",
+    "rows": 1214,
+    "list_columns": 43,
+    "non_geographic_rows": [
+      {
+        "code": "99999",
+        "name": "מעטפות חיצוניות",
+        "valid_votes": 238822
+      }
+    ],
+    "sums": {
+      "eligible_voters": 6339729,
+      "voters": 4340253,
+      "invalid_votes": 30983,
+      "valid_votes": 4309270
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 22,
+    "election_date": "2019-09-17",
+    "source_file": "knesset_22_2019_09_locality_results.csv",
+    "source_encoding": "cp1255",
+    "source_sha256": "c900f3552596e8327cdeaeb8ac87f4749c5134fb2bfca71955fca8007f6c19fa",
+    "rows": 1214,
+    "list_columns": 32,
+    "non_geographic_rows": [
+      {
+        "code": "9999",
+        "name": "מעטפות חיצוניות",
+        "valid_votes": 280216
+      }
+    ],
+    "sums": {
+      "eligible_voters": 6391218,
+      "voters": 4465168,
+      "invalid_votes": 28362,
+      "valid_votes": 4436806
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 23,
+    "election_date": "2020-03-02",
+    "source_file": "knesset_23_20200302_by_locality.csv",
+    "source_encoding": "cp1255",
+    "source_sha256": "352511c4730180e4d207dcc08383977737f927d5a6b6f53e28b65db0d59f91d8",
+    "rows": 1214,
+    "list_columns": 30,
+    "non_geographic_rows": [
+      {
+        "code": "9999",
+        "name": "מעטפות חיצוניות",
+        "valid_votes": 327702
+      }
+    ],
+    "sums": {
+      "eligible_voters": 6453255,
+      "voters": 4615135,
+      "invalid_votes": 25073,
+      "valid_votes": 4590062
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 24,
+    "election_date": "2021-03-23",
+    "source_file": "knesset_24_20210323_by_locality.csv",
+    "source_encoding": "cp1255",
+    "source_sha256": "bde00558e1c2815b0f362864034f30d274f34afe222fbf23c9d60e7aa262daa9",
+    "rows": 1215,
+    "list_columns": 39,
+    "non_geographic_rows": [
+      {
+        "code": "9999",
+        "name": "מעטפות חיצוניות",
+        "valid_votes": 421619
+      }
+    ],
+    "sums": {
+      "eligible_voters": 6578084,
+      "voters": 4436365,
+      "invalid_votes": 26313,
+      "valid_votes": 4410052
+    },
+    "row_arithmetic_checks": "passed"
+  },
+  {
+    "knesset": 25,
+    "election_date": "2022-11-01",
+    "source_file": "knesset_25_20221101_by_locality.csv",
+    "source_encoding": "utf-8-sig",
+    "source_sha256": "412785ed46af1281af9f812402bb86c45822ebdccef9131750e922d2375f6103",
+    "rows": 1216,
+    "list_columns": 40,
+    "non_geographic_rows": [
+      {
+        "code": "9999",
+        "name": "מעטפות חיצוניות",
+        "valid_votes": 458714
+      }
+    ],
+    "sums": {
+      "eligible_voters": 6788804,
+      "voters": 4794593,
+      "invalid_votes": 29851,
+      "valid_votes": 4764742
+    },
+    "row_arithmetic_checks": "passed"
+  }
+]

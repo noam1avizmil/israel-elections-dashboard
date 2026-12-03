@@ -1,0 +1,8 @@
+﻿knesset,election_date,source_file,source_url,retrieved_date,rows,list_columns,source_encoding,source_sha256
+19,2013-01-22,knesset_19_2013_locality_results.csv,https://data.gov.il/dataset/26f9fa06-fcd7-4173-8df5-65797b63e857/resource/c20cdcef-4d42-4241-a41b-6ca7ae51002d/download/expcity.csv,2026-10-21,1184,34,utf-8-sig,36f95c0a34a0c9023ca8bc501f270eb4bf1cc596231492054606a83a8e3f1ea7
+20,2015-03-17,knesset_20_2015_locality_results.csv,https://data.gov.il/dataset/26f9fa06-fcd7-4173-8df5-65797b63e857/resource/929b50c6-f455-4be2-b438-ec6af01421f2/download/expc-5.csv,2026-10-21,1196,26,cp1255,738c174278c98acd11bb3a486babfa722db6bf963dd87c80adeb1d6be17032eb
+21,2019-04-09,knesset_21_2019_04_locality_results.csv,https://data.gov.il/dataset/26f9fa06-fcd7-4173-8df5-65797b63e857/resource/1a1c7b2b-e819-4ba9-b159-d68e3566c58b/download/-21-.csv,2026-10-21,1214,43,cp1255,cf9e5e3fabfcae15b22687c56d3e76045239ff17d86113b632eb4335488a0452
+22,2019-09-17,knesset_22_2019_09_locality_results.csv,https://data.gov.il/dataset/26f9fa06-fcd7-4173-8df5-65797b63e857/resource/bd22cd14-138c-4917-931a-ef628c2a5a30/download/-22-.csv,2026-10-21,1214,32,cp1255,c900f3552596e8327cdeaeb8ac87f4749c5134fb2bfca71955fca8007f6c19fa
+23,2020-03-02,knesset_23_20200302_by_locality.csv,https://media23.bechirot.gov.il/files/expc.csv,2026-10-21,1214,30,cp1255,352511c4730180e4d207dcc08383977737f927d5a6b6f53e28b65db0d59f91d8
+24,2021-03-23,knesset_24_20210323_by_locality.csv,https://media24.bechirot.gov.il/files/expc.csv,2026-10-21,1215,39,cp1255,bde00558e1c2815b0f362864034f30d274f34afe222fbf23c9d60e7aa262daa9
+25,2022-11-01,knesset_25_20221101_by_locality.csv,https://media25.bechirot.gov.il/files/expc.csv,2026-10-21,1216,40,utf-8-sig,412785ed46af1281af9f812402bb86c45822ebdccef9131750e922d2375f6103

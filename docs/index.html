@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דפוסי הצבעה ביישובי ישראל</title>
+<meta name="description" content="דשבורד אינטראקטיבי לחקר תוצאות הבחירות לכנסת לפי יישוב, 2009-2022">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="page-head">
+  <h1>דפוסי הצבעה ביישובי ישראל, 2009-2022</h1>
+  <p class="lead">הדשבורד מציג את תוצאות הבחירות לכנסת ברמת היישוב, לצד מאפיינים חברתיים-כלכליים וחינוכיים של היישובים. אפשר להשוות שיעורי הצבעה, תמיכה בגושים וקולות פסולים בין יישובים ולאורך זמן.</p>
+  <ol class="howto">
+    <li>בוחרים מערכת בחירות ועד שלושה יישובים בסרגל למטה, או בלחיצה על נקודה במפה.</li>
+    <li>כל הגרפים מתעדכנים לפי היישובים שנבחרו. לכל יישוב צבע וצורה קבועים בכל הגרפים.</li>
+    <li>ריחוף מעל נקודה מציג את הערכים המדויקים.</li>
+  </ol>
+</header>
+
+<nav class="controls" aria-label="בחירות ויישובים">
+  <label class="ctl">מערכת בחירות
+    <select id="election"></select>
+  </label>
+  <div class="ctl picker">
+    <label for="loc-input">הוספת יישוב (עד 3)</label>
+    <input id="loc-input" list="loc-list" placeholder="הקלידו שם יישוב" autocomplete="off">
+    <datalist id="loc-list"></datalist>
+  </div>
+  <div id="chips" class="chips" aria-live="polite"></div>
+  <button id="reset" type="button" class="btn-ghost">איפוס</button>
+</nav>
+
+<main>
+  <section class="card span-2" id="sec-map">
+    <div class="grid-2">
+      <div>
+        <h2>איפה כל גוש חזק?</h2>
+        <p class="sub">כל נקודה היא יישוב במיקומו. ככל שהנקודה כהה יותר, אחוז התמיכה בגוש שנבחר גבוה יותר. לחיצה על נקודה מוסיפה או מסירה את היישוב מהבחירה.</p>
+        <div class="bloc-picker" id="bloc-picker" role="radiogroup" aria-label="גוש להצגה במפה"></div>
+        <div id="map" class="chart"></div>
+        <div id="map-legend" class="legend"></div>
+      </div>
+      <div>
+        <h2>כמה תמיכה קיבל כל גוש ביישובים שנבחרו?</h2>
+        <p class="sub">שורה לכל גוש, נקודה לכל יישוב. הקו האפור מראה את הפער בין היישובים. לחיצה על שם גוש מציגה את הרשימות שבתוכו.</p>
+        <div id="dot" class="chart"></div>
+        <div id="dot-lists" class="chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-turnout">
+    <h2>איך השתנה שיעור ההצבעה ביישובים שנבחרו?</h2>
+    <p class="sub">שיעור ההצבעה = מצביעים חלקי בעלי זכות בחירה ביישוב. הקו המקווקו הוא השיעור הארצי (ללא מעטפות חיצוניות). המרווחים בין מערכות הבחירות שווים, גם כשהזמן ביניהן שונה.</p>
+    <div id="turnout" class="chart"></div>
+  </section>
+
+  <section class="card" id="sec-blocs">
+    <h2>איך השתנתה התמיכה בכל גוש לאורך השנים?</h2>
+    <p class="sub">גרף לכל גוש, כולם באותו ציר. קו רציף לכל יישוב שנבחר, קו מקווקו לארצי. ריחוף מעל נקודה מציג את הרשימות שסווגו לגוש באותה מערכת, כי שינוי במגמה יכול לנבוע גם משינוי בהרכב הגוש.</p>
+    <div id="blocs" class="chart"></div>
+  </section>
+
+  <section class="card span-2" id="sec-invalid">
+    <h2>איך משתנה שיעור הקולות הפסולים בין יישובים ובין מערכות?</h2>
+    <p class="sub">כל נקודה אפורה היא יישוב, הקו השחור הוא החציון. הפיזור האופקי בתוך כל עמודה אקראי ונועד רק כדי שהנקודות לא יסתירו זו את זו. יישובים מעל 4% לא מוצגים על הציר, ומספרם כתוב בראש העמודה.</p>
+    <div id="invalid" class="chart"></div>
+  </section>
+
+  <section class="card span-2" id="sec-scatter">
+    <h2>האם יש מתאם בין מאפייני היישוב להצבעה?</h2>
+    <p class="sub">כל נקודה היא יישוב, וגודלה לפי מספר המצביעים. הקו המקווקו הוא המגמה הליניארית. בוחרים מדד לכל ציר ומערכת בחירות. גרירה על הגרף מסמנת יישובים ומדגישה אותם במפה. זה מתאם בין יישובים, ולא הוכחה לסיבתיות או להצבעה של אדם מסוים.</p>
+    <div class="scatter-controls">
+      <label class="ctl">ציר X
+        <select id="sx"></select>
+      </label>
+      <label class="ctl">ציר Y
+        <select id="sy"></select>
+      </label>
+      <label class="ctl">מערכת בחירות
+        <select id="se"></select>
+      </label>
+      <span id="scatter-note" class="note"></span>
+    </div>
+    <p id="scatter-stat" class="stat" aria-live="polite"></p>
+    <div id="scatter" class="chart"></div>
+    <p id="brush-info" class="note" aria-live="polite"></p>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <h2>על הנתונים</h2>
+  <ul>
+    <li>תוצאות הבחירות: ועדת הבחירות המרכזית, <a id="src-el" target="_blank" rel="noopener">data.gov.il</a>. 2009 מפורטת לפי קלפי וחוברה ליישובים, ומוצגים לה רק שיעור הצבעה וקולות פסולים.</li>
+    <li>מדדים חברתיים-כלכליים (2021): הלמ״ס, <a id="src-so" target="_blank" rel="noopener">שכבות מדד חברתי-כלכלי</a>. מדדי חינוך (מהדורות 2020-2022): הלמ״ס, <a id="src-ed" target="_blank" rel="noopener">קובצי הרשויות המקומיות</a>.</li>
+    <li>מעטפות חיצוניות לא משויכות ליישוב ולכן לא מוצגות. נתון חסר מוצג באפור בהיר ומסומן null, ולא כאפס.</li>
+    <li>סיווג הרשימות לגושים הוא סיווג פרשני שלנו, לא רשמי. רשימות שלא סווגו נכללות ב״אחר״.</li>
+    <li>הכנסה ושיעור בעלי תואר קיימים רק לכ-200 רשויות עירוניות. האשכול החברתי-כלכלי קיים כמעט לכל היישובים.</li>
+  </ul>
+</footer>
+
+<div id="tooltip" class="tooltip" role="status" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
