@@ -76,7 +76,33 @@ def other_shares_text(data_csv):
     return ", ".join(parts[:-1]) + " ו-" + parts[-1]
 
 
+# Report structure required by the brief (section 3): numbered chapters, AI note moved to an appendix.
+DELETE_PARAGRAPHS = ["שימוש ב- AI", "(למלא בסוף)"]
+HEADING_RENAMES = [("מבוא:", "1. מבוא"), ("תיאור נתונים:", "2. נתונים ומטלות"), ("מטלות:", "2.2 מטלות")]
+INSERT_AFTER_HEADING = ("2. נתונים ומטלות", "2.1 נתונים")
+
+
+def restructure(doc):
+    paragraphs = list(doc.paragraphs)
+    for text in DELETE_PARAGRAPHS:
+        p = next(p for p in paragraphs if p.text.strip() == text)
+        p._p.getparent().remove(p._p)
+    # drop leading empty paragraphs left at the top
+    while not doc.paragraphs[0].text.strip():
+        doc.paragraphs[0]._p.getparent().remove(doc.paragraphs[0]._p)
+    for old, new in HEADING_RENAMES:
+        p = next(p for p in doc.paragraphs if p.text.strip() == old)
+        _replace_in_paragraph(p, p.text, new)
+    anchor_text, new_text = INSERT_AFTER_HEADING
+    anchor = next(p for p in doc.paragraphs if p.text.strip() == anchor_text)
+    new_p = copy.deepcopy(anchor._p)
+    anchor._p.addnext(new_p)
+    from docx.text.paragraph import Paragraph
+    _replace_in_paragraph(Paragraph(new_p, anchor._parent), anchor_text, new_text)
+
+
 def apply_part2_fixes(doc, data_csv):
+    restructure(doc)
     shares = other_shares_text(data_csv)
     for old, new in PARAGRAPH_REPLACEMENTS:
         new = new.replace("{OTHER_SHARES}", shares)

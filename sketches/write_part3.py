@@ -15,7 +15,31 @@ from docx.shared import Cm, Pt
 
 from part2_fixes import apply_part2_fixes, normalize_format
 from part3_text import CONTENT
-from part4_text import CONTENT4
+from part4_text import CONTENT4, SITE_URL
+
+REPO_URL = "https://github.com/TGol67/israel-elections-dashboard"
+TITLE_LINES = [
+    ("ויזואליזציה של מידע, סמסטר א׳ תשפ״ז", 14, True),
+    ("דו״ח מסכם: דפוסי הצבעה ביישובי ישראל, 2009-2022", 16, True),
+    ("", 11, False),
+    ("מגישים:", 12, True),
+    ("[שם מלא]  |  ת״ז: [מספר]", 12, False),
+    ("[שם מלא]  |  ת״ז: [מספר]", 12, False),
+    ("[שם מלא]  |  ת״ז: [מספר]", 12, False),
+    ("[שם מלא]  |  ת״ז: [מספר]", 12, False),
+    ("", 11, False),
+    ("תאריך הגשה: [תאריך]", 12, False),
+    (f"קישור לוויזואליזציה: {SITE_URL}", 12, False),
+    (f"קוד ונתונים: {REPO_URL}", 12, False),
+]
+AI_APPENDIX = [
+    "הנספח ימולא לפני ההגשה. לפי סעיף 1.1 בהנחיות יש לפרט:",
+    "1. לאילו חלקים בפרויקט השתמשנו ב-AI.",
+    "2. באיזה מודל השתמשנו.",
+    "3. הפרומפטים שהוצגו למודל.",
+    "4. איך בדקנו את תקינות הפלט, ומה התקבל כמו שהוא, מה שונה ומה נדחה.",
+    "5. דיון קצר (עד עמוד): מה הרשים, מה אכזב והמלצות לשימוש ב-AI בקורס.",
+]
 
 ROOT = Path(__file__).resolve().parent.parent
 DOC = ROOT / "Project.docx"
@@ -110,11 +134,13 @@ def main():
         shutil.copy2(DOC, BACKUP)
     doc = Document(BACKUP)
     apply_part2_fixes(doc, DATA_CSV)
+    add_title_page(doc)
 
     for chapter in (CONTENT, CONTENT4):
         doc.add_page_break()
         add_chapter(doc, chapter)
     add_bloc_appendix(doc)
+    add_ai_appendix(doc)
     normalize_format(doc)
     try:
         doc.save(DOC)
@@ -126,10 +152,30 @@ def main():
     print(f"saved. chapter-3 words: {words(CONTENT)}, chapter-4 words: {words(CONTENT4)}")
 
 
+def add_title_page(doc):
+    """Brief section 3, item 0: course, topic, members + IDs, date, link. Inserted before Part 1."""
+    from docx.enum.text import WD_BREAK
+    first = doc.paragraphs[0]
+    for text, size, bold in TITLE_LINES:
+        p = first.insert_paragraph_before()
+        set_rtl(p)
+        p.alignment = 1
+        if text:
+            add_run(p, text, bold=bold, size=size)
+    first.insert_paragraph_before().add_run().add_break(WD_BREAK.PAGE)
+
+
+def add_ai_appendix(doc):
+    doc.add_page_break()
+    add_text(doc, "נספח ב: שימוש ב-AI", size=12, bold_all=True)
+    for line in AI_APPENDIX:
+        add_text(doc, line)
+
+
 def add_chapter(doc, content):
     for kind, payload in content:
         if kind == "h1":
-            add_text(doc, payload + ":", size=12, bold_all=True)
+            add_text(doc, payload, size=12, bold_all=True)
         elif kind == "h2":
             add_text(doc, payload, size=11, bold_all=True)
         elif kind == "p":
