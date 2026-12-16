@@ -168,10 +168,12 @@
       renderAll();
     });
 
-    const bp = d3.select("#bloc-picker").selectAll("button").data(BLOCS).join("button")
-      .attr("type", "button").attr("role", "radio")
-      .on("click", (e, b) => { state.bloc = BLOCS.indexOf(b); renderAll(); });
-    bp.html((b, i) => `<span class="swatch" style="background:${BLOC_COLORS[i]}"></span>${b}`);
+    // real radio buttons: exactly one bloc at a time
+    const bp = d3.select("#bloc-picker").selectAll("label").data(BLOCS).join("label").attr("class", "radio");
+    bp.append("input").attr("type", "radio").attr("name", "bloc").attr("value", (b, i) => i)
+      .on("change", (e, b) => { state.bloc = BLOCS.indexOf(b); renderAll(); });
+    bp.append("span").attr("class", "swatch").style("background", (b, i) => BLOC_COLORS[i]);
+    bp.append("span").text((b) => b);
 
     d3.select("#sx").selectAll("option").data(Object.entries(X_VARS)).join("option")
       .attr("value", (d) => d[0]).text((d) => d[1].label);
@@ -190,7 +192,7 @@
 
   function renderChips() {
     d3.select("#election").property("value", state.k);
-    d3.selectAll("#bloc-picker button").attr("aria-checked", (b, i) => String(i === state.bloc));
+    d3.selectAll("#bloc-picker input").property("checked", (b, i) => i === state.bloc);
     const chips = d3.select("#chips");
     chips.selectAll("*").remove();
     if (!state.sel.length) chips.append("span").attr("class", "note").text("לא נבחרו יישובים");

@@ -64,11 +64,9 @@ main { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .panel-title { font-size: 13px; font-weight: bold; fill: var(--text); }
 
 .bloc-picker { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.bloc-picker button {
-  font: inherit; font-size: 0.85rem; padding: 4px 10px; border-radius: 999px;
-  border: 1px solid var(--border); background: #fff; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-}
-.bloc-picker button[aria-checked="true"] { border-color: var(--text); font-weight: bold; }
+.bloc-picker .radio { display: inline-flex; align-items: center; gap: 5px; font-size: 0.9rem; cursor: pointer;
+  padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.bloc-picker .radio:has(input:checked) { border-color: var(--text); font-weight: bold; }
 .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 .legend { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--text-2); flex-wrap: wrap; margin-top: 6px; }
 .legend svg { direction: ltr; }
@@ -110,3 +108,7 @@ a { color: var(--accent); }
 .section-nav a { text-decoration: none; }
 .section-nav a:hover { text-decoration: underline; }
 section.card { scroll-margin-top: 90px; }
+fieldset.bloc-picker { border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
+fieldset.bloc-picker legend { width: 100%; padding: 0; margin-bottom: 4px; }
+/* radios and checkboxes must not inherit the text-input sizing */
+input[type=radio], input[type=checkbox] { min-width: 0; width: auto; padding: 0; margin: 0; }
