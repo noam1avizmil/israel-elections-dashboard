@@ -8,8 +8,8 @@ from docx.shared import Pt
 
 OUT = Path(__file__).resolve().parent.parent / "Fix_List.docx"
 
-SITE = "https://tgol67.github.io/israel-elections-dashboard/"
-REPO = "https://github.com/TGol67/israel-elections-dashboard"
+SITE = "https://noam1avizmil.github.io/israel-elections-dashboard/"
+REPO = "https://github.com/noam1avizmil/israel-elections-dashboard"
 
 # (#, where, current text / what to find, what to change it to)
 ROWS = [

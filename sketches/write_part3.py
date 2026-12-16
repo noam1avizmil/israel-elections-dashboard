@@ -17,7 +17,7 @@ from part2_fixes import apply_part2_fixes, normalize_format
 from part3_text import CONTENT
 from part4_text import CONTENT4, SITE_URL
 
-REPO_URL = "https://github.com/TGol67/israel-elections-dashboard"
+REPO_URL = "https://github.com/noam1avizmil/israel-elections-dashboard"
 TITLE_LINES = [
     ("ויזואליזציה של מידע, סמסטר א׳ תשפ״ז", 14, True),
     ("דו״ח מסכם: דפוסי הצבעה ביישובי ישראל, 2009-2022", 16, True),

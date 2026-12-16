@@ -3,7 +3,7 @@
 Same entry format as part3_text.py. Images are read from screenshots/ (prefix 'shot:').
 """
 
-SITE_URL = "https://tgol67.github.io/israel-elections-dashboard/"  # set after publishing
+SITE_URL = "https://noam1avizmil.github.io/israel-elections-dashboard/"  # set after publishing
 
 CONTENT4 = [
     ("h1", "4. מימוש"),
