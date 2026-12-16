@@ -11,7 +11,9 @@
   const DOT_GRAY = "#9a9a96";
   const MAX_SEL = 3;
   const INVALID_CAP = 4;
-  const DEFAULT = { k: 25, sel: ["4000", "6100", "2710"], bloc: 0, sx: "inc", sy: "t", se: 24 };
+  const DEFAULT = { k: 25, sel: ["4000", "6100", "2710"], bloc: 0, sx: "inc", sy: "t", se: 25 };
+  // shared filter: socio-economic cluster 1-10 + "null" (no cluster). Default = all, consistent with every chart.
+  const CLUSTERS = [...Array.from({ length: 10 }, (_, i) => String(i + 1)), "null"];
 
   const X_VARS = {
     inc: { label: "הכנסה חודשית ממוצעת לנפש (₪, 2021)", ks: [24, 25], fmt: d3.format(",.0f") },
@@ -24,7 +26,7 @@
 
   // ---------- state ----------
   let D, BLOCS, ELECTIONS, KS, rowsByK, locs;
-  const state = { ...DEFAULT, sel: [...DEFAULT.sel], drill: null, brushed: null };
+  const state = { ...DEFAULT, sel: [...DEFAULT.sel], drill: null, brushed: null, clusters: new Set(CLUSTERS) };
   const tip = document.getElementById("tooltip");
   const fmt1 = d3.format(".1f");
   const fmtInt = d3.format(",");
@@ -87,11 +89,41 @@
     if (p.has("y")) state.sy = p.get("y");
     if (p.has("se")) state.se = +p.get("se");
     if (p.has("drill")) state.drill = +p.get("drill");
+    if (p.has("cl")) state.clusters = new Set(p.get("cl").split(",").filter((c) => CLUSTERS.includes(c)));
   }
   function writeUrl() {
     const p = new URLSearchParams({ e: state.k, sel: state.sel.join(","), bloc: state.bloc, x: state.sx, y: state.sy, se: state.se });
     if (state.drill != null) p.set("drill", state.drill);
+    if (state.clusters.size !== CLUSTERS.length) p.set("cl", [...state.clusters].join(","));
     history.replaceState(null, "", "?" + p.toString());
+  }
+
+  // ---------- shared cluster filter ----------
+  const clusterKey = (id) => (locs[id]?.c == null ? "null" : String(locs[id].c));
+  const passes = (id) => state.clusters.has(clusterKey(id));
+  const clusterLabel = (c) => (c === "null" ? "ללא אשכול (null)" : `אשכול ${c}`);
+
+  function initClusterFilter() {
+    const box = d3.select("#cluster-options");
+    const opt = box.selectAll("label").data(CLUSTERS).join("label").attr("class", "check");
+    opt.append("input").attr("type", "checkbox").attr("value", (c) => c)
+      .on("change", function (e, c) {
+        if (this.checked) state.clusters.add(c); else state.clusters.delete(c);
+        state.brushed = null; renderAll();
+      });
+    opt.append("span").text(clusterLabel);
+    d3.select("#cluster-all").on("change", function () {
+      state.clusters = this.checked ? new Set(CLUSTERS) : new Set();
+      state.brushed = null; renderAll();
+    });
+    d3.select("#cluster-none").on("click", () => { state.clusters = new Set(); state.brushed = null; renderAll(); });
+  }
+  function renderClusterFilter() {
+    const n = state.clusters.size, all = n === CLUSTERS.length;
+    d3.selectAll("#cluster-options input").property("checked", function () { return state.clusters.has(this.value); });
+    const allBox = document.getElementById("cluster-all");
+    allBox.checked = all; allBox.indeterminate = n > 0 && !all;
+    d3.select("#cluster-summary").text(all ? "כל האשכולות" : n === 0 ? "אף אשכול (אין יישובים להצגה)" : `${n} מתוך ${CLUSTERS.length}`);
   }
 
   // ---------- selection ----------
@@ -114,7 +146,11 @@
   function initControls() {
     const sel = d3.select("#election");
     sel.selectAll("option").data(ELECTIONS).join("option").attr("value", (d) => d.k).text((d) => d.label);
-    sel.property("value", state.k).on("change", function () { state.k = +this.value; state.drill = null; renderAll(); });
+    sel.property("value", state.k).on("change", function () {
+      state.k = +this.value; state.drill = null;
+      if (X_VARS[state.sx].ks.includes(state.k)) state.se = state.k;
+      renderAll();
+    });
 
     const names = Object.entries(locs).map(([id, l]) => ({ id, n: l.n })).sort((a, b) => a.n.localeCompare(b.n, "he"));
     d3.select("#loc-list").selectAll("option").data(names).join("option").attr("value", (d) => d.n);
@@ -127,7 +163,7 @@
     });
 
     document.getElementById("reset").addEventListener("click", () => {
-      Object.assign(state, { ...DEFAULT, sel: [], drill: null, brushed: null });
+      Object.assign(state, { ...DEFAULT, sel: [], drill: null, brushed: null, clusters: new Set(CLUSTERS) });
       d3.select("#election").property("value", state.k);
       renderAll();
     });
@@ -174,7 +210,7 @@
     const w = width(box), h = Math.round(w * 1.55);
     const svg = newSvg(box, w, h);
     const k = state.k, bi = state.bloc;
-    const pts = Object.entries(locs).filter(([, l]) => l.lon != null)
+    const pts = Object.entries(locs).filter(([id, l]) => l.lon != null && (passes(id) || selIndex(id) >= 0))
       .map(([id, l]) => { const r = row(k, id); return { id, l, r, v: r?.b ? r.b[bi] : null }; });
     const proj = d3.geoMercator().fitExtent([[8, 8], [w - 8, h - 8]],
       { type: "MultiPoint", coordinates: pts.map((p) => [p.l.lon, p.l.lat]) });
@@ -395,7 +431,7 @@
 
     const cx = (k) => x(k) + x.bandwidth() / 2;
     KS.forEach((k) => {
-      const rs = [...rowsByK.get(k).values()].filter((r) => r.ip != null);
+      const rs = [...rowsByK.get(k).values()].filter((r) => r.ip != null && passes(r.id));
       const shown = rs.filter((r) => r.ip <= INVALID_CAP);
       svg.append("g").selectAll("circle").data(shown).join("circle")
         .attr("cx", (r) => cx(k) + hash(r.id + "-" + k) * x.bandwidth() * 0.8)
@@ -403,7 +439,7 @@
         .on("mousemove", (e, r) => showTip(e, `<b>${nameOf(r.id)}, ${eLabel(k)}</b>פסולים: ${fmt1(r.ip)}%<br><span class="muted">לחיצה: הוספה/הסרה</span>`))
         .on("mouseleave", hideTip).attr("class", "clickable").on("click", (e, r) => toggleSel(r.id));
       const med = d3.median(rs, (r) => r.ip);
-      svg.append("line").attr("x1", x(k)).attr("x2", x(k) + x.bandwidth()).attr("y1", y(med)).attr("y2", y(med))
+      if (med != null) svg.append("line").attr("x1", x(k)).attr("x2", x(k) + x.bandwidth()).attr("y1", y(med)).attr("y2", y(med))
         .attr("stroke", "#0b0b0b").attr("stroke-width", 2.5)
         .on("mousemove", (e) => showTip(e, `<b>${eLabel(k)}</b>חציון: ${fmt1(med)}%<br>יישובים: ${rs.length}`)).on("mouseleave", hideTip);
       const over = rs.length - shown.length;
@@ -447,7 +483,7 @@
 
   function renderScatter() {
     const xv = X_VARS[state.sx];
-    if (!xv.ks.includes(state.se)) state.se = xv.ks.includes(24) ? 24 : xv.ks[xv.ks.length - 1];
+    if (!xv.ks.includes(state.se)) state.se = xv.ks.includes(state.k) ? state.k : xv.ks[xv.ks.length - 1];
     d3.select("#sx").property("value", state.sx);
     d3.select("#sy").property("value", state.sy);
     d3.select("#se").selectAll("option").data(xv.ks).join("option").attr("value", (k) => k).text(eLabel);
@@ -456,7 +492,7 @@
     const k = state.se;
     const getX = (r) => (state.sx === "c" ? locs[r.id].c : r[state.sx]);
     const getY = (r) => (state.sy === "t" ? r.t : r.b?.[+state.sy.slice(1)]);
-    const pts = [...rowsByK.get(k).values()].map((r) => ({ r, id: r.id, xv: getX(r), yv: getY(r) }))
+    const pts = [...rowsByK.get(k).values()].filter((r) => passes(r.id)).map((r) => ({ r, id: r.id, xv: getX(r), yv: getY(r) }))
       .filter((p) => p.xv != null && p.yv != null);
     const yLabel = state.sy === "t" ? "שיעור הצבעה (%)" : `% תמיכה בגוש ${BLOCS[+state.sy.slice(1)]}`;
 
@@ -541,7 +577,7 @@
 
   // ---------- orchestration ----------
   function renderAll() {
-    renderChips(); renderMap(); renderDot(); renderTurnout(); renderBlocs(); renderInvalid(); renderScatter();
+    renderChips(); renderClusterFilter(); renderMap(); renderDot(); renderTurnout(); renderBlocs(); renderInvalid(); renderScatter();
     writeUrl();
   }
 
@@ -555,6 +591,7 @@
     D.rows.forEach((r) => rowsByK.get(r.k).set(r.id, r));
     readUrl();
     initControls();
+    initClusterFilter();
     renderAll();
     let t;
     window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(renderAll, 150); });

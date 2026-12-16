@@ -13,7 +13,7 @@
   <h1>דפוסי הצבעה ביישובי ישראל, 2009-2022</h1>
   <p class="lead">הדשבורד מציג את תוצאות הבחירות לכנסת ברמת היישוב, לצד מאפיינים חברתיים-כלכליים וחינוכיים של היישובים. אפשר להשוות שיעורי הצבעה, תמיכה בגושים וקולות פסולים בין יישובים ולאורך זמן.</p>
   <ol class="howto">
-    <li>בוחרים מערכת בחירות ועד שלושה יישובים בסרגל למטה, או בלחיצה על נקודה במפה.</li>
+    <li>בוחרים מערכת בחירות ועד שלושה יישובים בסרגל למטה, או בלחיצה על נקודה במפה. אפשר גם לסנן את היישובים לפי אשכול חברתי-כלכלי.</li>
     <li>כל הגרפים מתעדכנים לפי היישובים שנבחרו. לכל יישוב צבע וצורה קבועים בכל הגרפים.</li>
     <li>ריחוף מעל נקודה מציג את הערכים המדויקים.</li>
   </ol>
@@ -29,7 +29,23 @@
     <datalist id="loc-list"></datalist>
   </div>
   <div id="chips" class="chips" aria-live="polite"></div>
-  <button id="reset" type="button" class="btn-ghost">איפוס</button>
+  <details class="ctl filter">
+    <summary>סינון לפי אשכול חברתי-כלכלי: <span id="cluster-summary">כל האשכולות</span></summary>
+    <div class="filter-panel">
+      <p class="note">משפיע על המפה, הקולות הפסולים ותרשים הפיזור. יישובים שנבחרו מוצגים תמיד.</p>
+      <label class="check all"><input type="checkbox" id="cluster-all" checked> <span>הכל</span></label>
+      <div id="cluster-options" class="filter-list"></div>
+      <button id="cluster-none" type="button" class="btn-ghost">נקה הכל</button>
+    </div>
+  </details>
+  <button id="reset" type="button" class="btn-ghost">איפוס כל הבחירות</button>
+</nav>
+<nav class="section-nav" aria-label="ניווט בין הגרפים">
+  <a href="#sec-map">מפה וגושים</a>
+  <a href="#sec-turnout">שיעור הצבעה</a>
+  <a href="#sec-blocs">גושים לאורך זמן</a>
+  <a href="#sec-invalid">קולות פסולים</a>
+  <a href="#sec-scatter">מתאם עם מאפייני היישוב</a>
 </nav>
 
 <main>
@@ -98,6 +114,7 @@
     <li>מעטפות חיצוניות לא משויכות ליישוב ולכן לא מוצגות. נתון חסר מוצג באפור בהיר ומסומן null, ולא כאפס.</li>
     <li>סיווג הרשימות לגושים הוא סיווג פרשני שלנו, לא רשמי. רשימות שלא סווגו נכללות ב״אחר״.</li>
     <li>הכנסה ושיעור בעלי תואר קיימים רק לכ-200 רשויות עירוניות. האשכול החברתי-כלכלי קיים כמעט לכל היישובים.</li>
+    <li>הצבעים נבחרו ונבדקו כך שיהיו מובחנים גם לעיוורי צבעים, ובכל גרף הם מופיעים יחד עם צורה, תווית או כותרת, כך ששום מידע לא מועבר רק בצבע.</li>
   </ul>
 </footer>
 
