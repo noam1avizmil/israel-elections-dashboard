@@ -19,20 +19,21 @@
   </ol>
 </header>
 
-<nav class="controls" aria-label="בחירות ויישובים">
+<nav class="controls" id="top-controls" aria-label="בחירות ויישובים">
   <label class="ctl">מערכת בחירות
     <select id="election"></select>
   </label>
   <div class="ctl picker">
     <label for="loc-input">הוספת יישוב (עד 3)</label>
-    <input id="loc-input" list="loc-list" placeholder="הקלידו שם יישוב" autocomplete="off">
-    <datalist id="loc-list"></datalist>
+    <input id="loc-input" placeholder="הקלידו שם יישוב" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="loc-suggest">
+    <ul id="loc-suggest" class="suggest" role="listbox" hidden></ul>
   </div>
   <div id="chips" class="chips" aria-live="polite"></div>
-  <details class="ctl filter">
-    <summary>סינון לפי אשכול חברתי-כלכלי: <span id="cluster-summary">כל האשכולות</span></summary>
+  <details class="ctl filter" id="cluster-filter">
+    <summary>אשכול חברתי-כלכלי: <span id="cluster-summary">הכל</span></summary>
     <div class="filter-panel">
-      <p class="note">משפיע על המפה, הקולות הפסולים ותרשים הפיזור. יישובים שנבחרו מוצגים תמיד.</p>
+      <p class="note"><b>מה זה אשכול?</b> הלמ״ס מדרגת כל יישוב לפי רמה חברתית-כלכלית (הכנסה, השכלה, תעסוקה ועוד), מ-1 (הנמוכה ביותר) עד 10 (הגבוהה ביותר), נתוני 2021. זה דירוג של רמת חיים, לא ציון של ״טוב״ או ״רע״.</p>
+      <p class="note">הסינון משפיע על המפה, על הקולות הפסולים ועל תרשים הפיזור, וגם על היישובים שנבחרו. גרפי הקווים של היישובים שנבחרו לא מסוננים.</p>
       <label class="check all"><input type="checkbox" id="cluster-all" checked> <span>הכל</span></label>
       <div id="cluster-options" class="filter-list"></div>
       <button id="cluster-none" type="button" class="btn-ghost">נקה הכל</button>
@@ -48,8 +49,11 @@
   <a href="#sec-scatter">מתאם עם מאפייני היישוב</a>
 </nav>
 
+<a href="#" id="back-to-top" class="back-to-top" hidden>↑ חזרה לתפריט</a>
+<p id="loading" class="loading" role="status">טוען נתונים (כ-2.4 מגה-בייט)…</p>
 <main>
   <section class="card span-2" id="sec-map">
+    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">⤢ הגדלה</button>
     <div class="grid-2">
       <div>
         <h2>איפה כל גוש חזק?</h2>
@@ -61,6 +65,7 @@
       <div>
         <h2>כמה תמיכה קיבל כל גוש ביישובים שנבחרו?</h2>
         <p class="sub">שורה לכל גוש, נקודה לכל יישוב. הקו האפור מראה את הפער בין היישובים. לחיצה על שם גוש מציגה את הרשימות שבתוכו.</p>
+        <p class="insight"><b>מה רואים כאן?</b> ב-2022 כמעט כל הקולות בבני ברק ובאום אל-פחם הלכו לגוש אחד: 90% לגוש החרדים בבני ברק ו-96% לגוש הערביות באום אל-פחם. בחיפה הקולות מתחלקים בין כמה גושים, וימין ומרכז קיבלו כ-36% כל אחד.</p>
         <div id="dot" class="chart"></div>
         <div id="dot-lists" class="chart"></div>
       </div>
@@ -68,26 +73,34 @@
   </section>
 
   <section class="card" id="sec-turnout">
+    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">⤢ הגדלה</button>
     <h2>איך השתנה שיעור ההצבעה ביישובים שנבחרו?</h2>
     <p class="sub">שיעור ההצבעה = מצביעים חלקי בעלי זכות בחירה ביישוב. הקו המקווקו הוא השיעור הארצי (ללא מעטפות חיצוניות). המרווחים בין מערכות הבחירות שווים, גם כשהזמן ביניהן שונה.</p>
+    <p class="insight"><b>מה רואים כאן?</b> באום אל-פחם ירד שיעור ההצבעה מ-63% ב-2020 ל-33% ב-2021, ועלה רק ל-38% ב-2022. בבני ברק שיעור ההצבעה גבוה מהארצי בכל שמונה המערכות.</p>
     <div id="turnout" class="chart"></div>
   </section>
 
   <section class="card" id="sec-blocs">
+    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">⤢ הגדלה</button>
     <h2>איך השתנתה התמיכה בכל גוש לאורך השנים?</h2>
     <p class="sub">גרף לכל גוש, כולם באותו ציר. קו רציף לכל יישוב שנבחר, קו מקווקו לארצי. ריחוף מעל נקודה מציג את הרשימות שסווגו לגוש באותה מערכת, כי שינוי במגמה יכול לנבוע גם משינוי בהרכב הגוש.</p>
+    <p class="insight"><b>מה רואים כאן?</b> בחיפה עלתה התמיכה בגוש הימין מכ-34% ב-2013 לכ-44% ב-2021, וירדה ל-36% ב-2022, כשהתמיכה במרכז עלתה.</p>
     <div id="blocs" class="chart"></div>
   </section>
 
   <section class="card span-2" id="sec-invalid">
+    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">⤢ הגדלה</button>
     <h2>איך משתנה שיעור הקולות הפסולים בין יישובים ובין מערכות?</h2>
     <p class="sub">כל נקודה אפורה היא יישוב, הקו השחור הוא החציון. הפיזור האופקי בתוך כל עמודה אקראי ונועד רק כדי שהנקודות לא יסתירו זו את זו. יישובים מעל 4% לא מוצגים על הציר, ומספרם כתוב בראש העמודה.</p>
+    <p class="insight"><b>מה רואים כאן?</b> בבני ברק הגיע שיעור הקולות הפסולים ל-3% ב-2015, בעוד שהחציון של כל היישובים באותה שנה היה 0.4%. מאז הוא ירד ל-0.9% ב-2022.</p>
     <div id="invalid" class="chart"></div>
   </section>
 
   <section class="card span-2" id="sec-scatter">
+    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">⤢ הגדלה</button>
     <h2>האם יש מתאם בין מאפייני היישוב להצבעה?</h2>
-    <p class="sub">כל נקודה היא יישוב, וגודלה לפי מספר המצביעים. הקו המקווקו הוא המגמה הליניארית. בוחרים מדד לכל ציר ומערכת בחירות. גרירה על הגרף מסמנת יישובים ומדגישה אותם במפה. זה מתאם בין יישובים, ולא הוכחה לסיבתיות או להצבעה של אדם מסוים.</p>
+    <p class="sub">כל נקודה היא יישוב, וגודלה לפי מספר המצביעים. הקו המקווקו הוא המגמה הליניארית. בוחרים מדד לכל ציר. מערכת הבחירות היא זו שנבחרה בסרגל העליון. גרירה על הגרף מסמנת יישובים ומדגישה אותם במפה. זה מתאם בין יישובים, ולא הוכחה לסיבתיות או להצבעה של אדם מסוים.</p>
+    <p class="insight"><b>מה רואים כאן?</b> ב-2021 נמצא מתאם חיובי בין הכנסה לשיעור ההצבעה (r = 0.55, 201 יישובים). ובכל זאת יש חריגים: בבני ברק ההכנסה מהנמוכות בגרף (כ-3,100 ₪ לנפש), ושיעור ההצבעה (74%) גבוה מהארצי (61%). כדי לראות זאת, בחרו 2021 בסרגל העליון.</p>
     <div class="scatter-controls">
       <label class="ctl">ציר X
         <select id="sx"></select>
@@ -95,9 +108,9 @@
       <label class="ctl">ציר Y
         <select id="sy"></select>
       </label>
-      <label class="ctl">מערכת בחירות
-        <select id="se"></select>
-      </label>
+      <span class="ctl">מערכת בחירות (לפי הסרגל העליון)
+        <b id="scatter-election" class="readonly"></b>
+      </span>
       <span id="scatter-note" class="note"></span>
     </div>
     <p id="scatter-stat" class="stat" aria-live="polite"></p>
@@ -111,7 +124,7 @@
   <ul>
     <li>תוצאות הבחירות: ועדת הבחירות המרכזית, <a id="src-el" target="_blank" rel="noopener">data.gov.il</a>. 2009 מפורטת לפי קלפי וחוברה ליישובים, ומוצגים לה רק שיעור הצבעה וקולות פסולים.</li>
     <li>מדדים חברתיים-כלכליים (2021): הלמ״ס, <a id="src-so" target="_blank" rel="noopener">שכבות מדד חברתי-כלכלי</a>. מדדי חינוך (מהדורות 2020-2022): הלמ״ס, <a id="src-ed" target="_blank" rel="noopener">קובצי הרשויות המקומיות</a>.</li>
-    <li>מעטפות חיצוניות לא משויכות ליישוב ולכן לא מוצגות. נתון חסר מוצג באפור בהיר ומסומן null, ולא כאפס.</li>
+    <li>מעטפות חיצוניות לא משויכות ליישוב ולכן לא מוצגות. נתון חסר מוצג באפור בהיר ומסומן ״אין נתון״, ולא כאפס.</li>
     <li>סיווג הרשימות לגושים הוא סיווג פרשני שלנו, לא רשמי. רשימות שלא סווגו נכללות ב״אחר״.</li>
     <li>הכנסה ושיעור בעלי תואר קיימים רק לכ-200 רשויות עירוניות. האשכול החברתי-כלכלי קיים כמעט לכל היישובים.</li>
     <li>הצבעים נבחרו ונבדקו כך שיהיו מובחנים גם לעיוורי צבעים, ובכל גרף הם מופיעים יחד עם צורה, תווית או כותרת, כך ששום מידע לא מועבר רק בצבע.</li>
@@ -120,7 +133,7 @@
 
 <div id="tooltip" class="tooltip" role="status" hidden></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="vendor/d3.min.js"></script><!-- D3 v7.9.0 (ISC licence), bundled so the site has no external dependency -->
 <script src="app.js"></script>
 </body>
 </html>
