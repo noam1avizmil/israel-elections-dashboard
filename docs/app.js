@@ -140,7 +140,7 @@
     d3.selectAll("#cluster-options input").property("checked", function () { return state.clusters.has(this.value); });
     const allBox = document.getElementById("cluster-all");
     allBox.checked = all; allBox.indeterminate = n > 0 && !all;
-    d3.select("#cluster-summary").text(all ? "הכל (אין סינון)" : n === 0 ? "אף אשכול (אין יישובים להצגה)" : n <= 4 ? CLUSTERS.filter((c) => state.clusters.has(c)).map((c) => (c === "none" ? "ללא אשכול" : c)).join(", ") : `${n} מתוך ${CLUSTERS.length}`);
+    d3.select("#cluster-summary").text(all ? "הכל" : n === 0 ? "אף אשכול" : n <= 4 ? CLUSTERS.filter((c) => state.clusters.has(c)).map((c) => (c === "none" ? "ללא אשכול" : c)).join(", ") : `${n} מתוך ${CLUSTERS.length}`);
   }
 
   // ---------- selection ----------
@@ -258,7 +258,7 @@
 
   function renderChips() {
     const full = state.sel.length >= MAX_SEL;
-    d3.select("#loc-input").attr("placeholder", full ? `מקסימום ${MAX_SEL}. הסירו יישוב כדי להוסיף` : "הקלידו שם יישוב");
+    d3.select("#loc-input").attr("placeholder", full ? `נבחרו ${MAX_SEL}. הסירו אחד` : "+ הוספת יישוב (עד 3)");
     d3.select("#election").property("value", state.k);
     d3.selectAll("#bloc-picker input").property("checked", (b, i) => i === state.bloc);
     const chips = d3.select("#chips");
