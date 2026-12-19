@@ -8,5 +8,9 @@ data/*_v4*
 # private / not ours to publish: WhatsApp export, course slides, assignment brief, report drafts
 הקבוצה/
 מצגות הרצאות/
+coure_materials/
 *.pdf
 *.docx
+
+# local review screenshots, not for the repo
+debug_screenshots/
