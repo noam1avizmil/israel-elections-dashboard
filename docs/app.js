@@ -14,8 +14,8 @@
   const MAX_SEL = 3;
   const INVALID_CAP = 4;
   const DEFAULT = { k: 25, sel: ["4000", "6100", "2710"], bloc: 0, sx: "inc", sy: "t" };
-  // shared filter: socio-economic cluster 1-10 + "null" (no cluster). Default = all, consistent with every chart.
-  const CLUSTERS = [...Array.from({ length: 10 }, (_, i) => String(i + 1)), "null"];
+  // shared filter: socio-economic cluster 1-10 + "none" (no cluster). Default = all, consistent with every chart.
+  const CLUSTERS = [...Array.from({ length: 10 }, (_, i) => String(i + 1)), "none"];
 
   const X_VARS = {
     inc: { label: "הכנסה חודשית ממוצעת לנפש (₪, 2021)", ks: [24, 25], fmt: d3.format(",.0f") },
@@ -28,7 +28,7 @@
 
   // ---------- state ----------
   let D, BLOCS, ELECTIONS, KS, rowsByK, locs, BORDERS;
-  const state = { ...DEFAULT, sel: [...DEFAULT.sel], drill: null, brushed: null, clusters: new Set(CLUSTERS), zoom: {} };
+  const state = { ...DEFAULT, sel: [...DEFAULT.sel], drill: null, brushed: null, clusters: new Set(CLUSTERS), zoom: {}, layers: { dots: true, median: true, over: true, sel: true } };
   const tip = document.getElementById("tooltip");
   const fmt1 = d3.format(".1f");
   const fmtInt = d3.format(",");
@@ -106,7 +106,7 @@
     if (p.has("x") && X_VARS[p.get("x")]) state.sx = p.get("x");
     if (p.has("y")) state.sy = p.get("y");
     if (p.has("drill")) state.drill = +p.get("drill");
-    if (p.has("cl")) state.clusters = new Set(p.get("cl").split(",").filter((c) => CLUSTERS.includes(c)));
+    if (p.has("cl")) state.clusters = new Set(p.get("cl").replace(/\bnull\b/g, "none").split(",").filter((c) => CLUSTERS.includes(c)));
   }
   function writeUrl() {
     const p = new URLSearchParams({ e: state.k, sel: state.sel.join(","), bloc: state.bloc, x: state.sx, y: state.sy });
@@ -116,9 +116,9 @@
   }
 
   // ---------- shared cluster filter ----------
-  const clusterKey = (id) => (locs[id]?.c == null ? "null" : String(locs[id].c));
+  const clusterKey = (id) => (locs[id]?.c == null ? "none" : String(locs[id].c));
   const passes = (id) => state.clusters.has(clusterKey(id));
-  const clusterLabel = (c) => (c === "null" ? "ללא אשכול (אין נתון)" : c === "1" ? "אשכול 1 (הנמוך ביותר)" : c === "10" ? "אשכול 10 (הגבוה ביותר)" : `אשכול ${c}`);
+  const clusterLabel = (c) => (c === "none" ? "ללא אשכול (אין נתון)" : c === "1" ? "אשכול 1 (הנמוך ביותר)" : c === "10" ? "אשכול 10 (הגבוה ביותר)" : `אשכול ${c}`);
 
   function initClusterFilter() {
     const box = d3.select("#cluster-options");
@@ -140,7 +140,7 @@
     d3.selectAll("#cluster-options input").property("checked", function () { return state.clusters.has(this.value); });
     const allBox = document.getElementById("cluster-all");
     allBox.checked = all; allBox.indeterminate = n > 0 && !all;
-    d3.select("#cluster-summary").text(all ? "הכל (אין סינון)" : n === 0 ? "אף אשכול (אין יישובים להצגה)" : n <= 4 ? CLUSTERS.filter((c) => state.clusters.has(c)).map((c) => (c === "null" ? "ללא אשכול" : c)).join(", ") : `${n} מתוך ${CLUSTERS.length}`);
+    d3.select("#cluster-summary").text(all ? "הכל (אין סינון)" : n === 0 ? "אף אשכול (אין יישובים להצגה)" : n <= 4 ? CLUSTERS.filter((c) => state.clusters.has(c)).map((c) => (c === "none" ? "ללא אשכול" : c)).join(", ") : `${n} מתוך ${CLUSTERS.length}`);
   }
 
   // ---------- selection ----------
@@ -233,6 +233,9 @@
       renderAll();
     });
 
+    // layer toggles of the invalid-votes chart
+    d3.selectAll("#invalid-layers input").on("change", function () { state.layers[this.value] = this.checked; renderInvalid(); });
+
     // real radio buttons: exactly one bloc at a time
     const bp = d3.select("#bloc-picker").selectAll("label").data(BLOCS).join("label").attr("class", "radio");
     bp.append("input").attr("type", "radio").attr("name", "bloc").attr("value", (b, i) => i)
@@ -300,10 +303,12 @@
     const dots = view.append("g").selectAll("circle").data(pts).join("circle")
       .attr("class", "clickable").attr("r", 3.6)
       .attr("fill", (p) => (p.v == null ? NULL_FILL : color(p.v)))
-      .attr("stroke", "#9a9a96").attr("stroke-width", 0.4)
+      // one thin outline for every dot; a dark outline only marks localities brushed in the scatter (explained in the legend)
+      .attr("stroke", (p) => (brushed && brushed.has(p.id) ? "#0b0b0b" : "#b9b8b3"))
+      .attr("stroke-width", (p) => (brushed && brushed.has(p.id) ? 1.2 : 0.4))
       .attr("opacity", (p) => (brushed && !brushed.has(p.id) ? 0.12 : 1))
       .on("click", (e, p) => toggleSel(p.id))
-      .on("mousemove", (e, p) => showTip(e, `<b>${p.l.n}</b>${BLOCS[bi]}: ${pct(p.v)}<br><span class="muted">שיעור הצבעה: ${pct(p.r?.t)}<br>אשכול: ${p.l.c ?? "אין נתון"}</span><br><span class="muted">לחיצה: הוספה/הסרה</span>`))
+      .on("mousemove", (e, p) => showTip(e, `<b>${p.l.n}</b>${BLOCS[bi]}: ${pct(p.v)}<br><span class="muted">שיעור הצבעה: ${pct(p.r?.t)}<br>אשכול: ${p.l.c ?? "אין נתון"}</span>`))
       .on("mouseleave", hideTip);
 
     // selected localities on top: same colour + shape as in every other chart
@@ -313,9 +318,10 @@
     const g = view.append("g");
     const marks = g.selectAll("path").data(selPts).join("path").attr("d", (s) => symbolPath(s.i, 150))
       .attr("fill", (s) => SEL_COLORS[s.i]).attr("stroke", "#fff").attr("stroke-width", 1.5)
-      .attr("class", "clickable").on("click", (e, s) => toggleSel(s.id));
+      .attr("class", "clickable").attr("opacity", (s) => (brushed && !brushed.has(s.id) ? 0.25 : 1)).on("click", (e, s) => toggleSel(s.id));
     const labs = g.selectAll("text").data(selPts).join("text").attr("text-anchor", "end")
       .attr("class", "direct-label").attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3)
+      .attr("opacity", (s) => (brushed && !brushed.has(s.id) ? 0.35 : 1))
       .text((s) => s.l.n);
 
     // zoom keeps dots at their screen size, so close localities separate as you zoom in
@@ -326,6 +332,9 @@
       labs.attr("x", (s) => t.applyX(s.x) - 9).attr("y", (s) => t.applyY(s.y) + 4);
     };
     addZoom(box, svg, "map", d3.zoom().scaleExtent([1, 20]).extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]), place);
+    d3.select(box).select(".zoom-ctl").append("button").attr("type", "button").attr("class", "btn-ghost")
+      .text(box.closest(".card.map-only") ? "✕ סגירת המפה המוגדלת" : "⤢ הגדלת המפה")
+      .on("click", () => expandCard(box.closest(".card"), "map-only"));
 
     if (!state.clusters.size) svg.append("text").attr("x", w / 2).attr("y", 40).attr("text-anchor", "middle").attr("class", "direct-label")
       .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 4)
@@ -355,6 +364,13 @@
     const top = d3.max(pts, (p) => p.v);
     lg.append("span").text(`אחוז התמיכה בגוש ${BLOCS[bi]}, ${eLabel(k)}. הערך הגבוה ביותר: ${pct(top)}. אותה סקאלה לכל הגושים, כך שגוון זהה = אותו אחוז.`);
     lg.append("span").html(`<span class="swatch" style="background:${NULL_FILL}"></span> אין נתון`);
+    if (brushed) {
+      const b = lg.append("span").attr("class", "brush-key");
+      b.append("span").attr("class", "swatch ring");
+      b.append("span").text(` מסגרת שחורה = ${fmtInt(brushed.size)} יישובים שסומנו בתרשים הפיזור `);
+      b.append("button").attr("type", "button").attr("class", "btn-ghost").text("ביטול הסימון")
+        .on("click", () => { state.brushed = null; renderAll(); });
+    }
   }
 
   // ---------- dot plot: blocs x selected localities ----------
@@ -423,6 +439,7 @@
     const missing = state.sel.filter((id) => !row(k, id));
     dotPlot("dot", BLOCS.map((b, i) => i), (bi, id) => row(k, id)?.b?.[bi] ?? null,
       (bi) => ({ text: BLOCS[bi] }), (bi) => { state.drill = bi; delete state.zoom["dot-lists-chart"]; renderDotLists(); writeUrl(); }, null);
+    selLegend(document.getElementById("dot"), false);
     if (missing.length) d3.select("#dot").append("p").attr("class", "note")
       .text(`אין נתונים ב-${eLabel(k)} עבור: ${missing.map(nameOf).join(", ")}`);
     renderDotLists();
@@ -453,10 +470,21 @@
   }
 
   // ---------- line chart: turnout over time ----------
+  // line-end labels: the locality symbol in its colour, then the name, so each label carries its own legend key
+  function endLabels(svg, labels, x0) {
+    spreadLabels(labels, 16).forEach((l) => {
+      const g = svg.append("g").attr("transform", `translate(${x0},${l.y})`);
+      if (l.i != null) g.append("path").attr("d", symbolPath(l.i, 64)).attr("transform", "translate(6,0)").attr("fill", SEL_COLORS[l.i]).attr("stroke", "#fff");
+      else g.append("line").attr("x1", 0).attr("x2", 12).attr("stroke", l.color).attr("stroke-width", 2).attr("stroke-dasharray", "4 2");
+      g.append("text").attr("x", 17).attr("dy", "0.35em").attr("text-anchor", "start").attr("class", "direct-label").text(l.text);
+    });
+  }
+
   function renderTurnout() {
     const box = document.getElementById("turnout");
     const w = width(box), h = tall(box, 340), m = { t: 16, r: 110, b: 48, l: 48 };
     const svg = newSvg(box, w, h);
+    selLegend(box, true);
     const x = d3.scalePoint().domain(KS).range([m.l, w - m.r]).padding(0.3);
     const series = state.sel.map((id, i) => ({ id, i, pts: KS.map((k) => ({ k, v: row(k, id)?.t ?? null })) }));
     const nat = KS.map((k) => ({ k, v: D.national[k]?.t ?? null }));
@@ -484,21 +512,39 @@
           .on("mouseleave", hideTip);
       });
       const last = [...s.pts].reverse().find((p) => p.v != null);
-      if (last) labels.push({ text: nameOf(s.id), y: y(last.v), color: "#0b0b0b" });
+      if (last) labels.push({ text: nameOf(s.id), y: y(last.v), i: s.i });
     });
-    spreadLabels(labels, 15).forEach((l) => svg.append("text").attr("x", w - m.r + 10).attr("y", l.y).attr("dy", "0.35em")
-      .attr("text-anchor", "start").attr("class", "direct-label").attr("fill", l.color).text(l.text));
+    endLabels(svg, labels, w - m.r + 8);
     if (!state.sel.length) svg.append("text").attr("x", (m.l + w - m.r) / 2).attr("y", m.t + 14).attr("text-anchor", "middle")
       .attr("class", "axis-title").text("בחרו יישובים כדי להשוות לשיעור הארצי");
   }
 
   // ---------- small multiples: each bloc over time ----------
+  // locality key for charts without line-end labels: symbol + colour + name (and the national line when drawn)
+  function selLegend(box, withNational) {
+    if (!state.sel.length) return;
+    const lg = d3.select(box).insert("div", "svg").attr("class", "sel-legend").attr("aria-label", "מקרא היישובים");
+    state.sel.forEach((id, i) => {
+      const it = lg.append("span").attr("class", "sel-legend-item");
+      it.append("svg").attr("width", 14).attr("height", 14).append("path").attr("d", symbolPath(i, 70))
+        .attr("transform", "translate(7,7)").attr("fill", SEL_COLORS[i]);
+      it.append("span").text(nameOf(id));
+    });
+    if (withNational) {
+      const it = lg.append("span").attr("class", "sel-legend-item");
+      it.append("svg").attr("width", 22).attr("height", 14).append("line").attr("x1", 1).attr("x2", 21).attr("y1", 7).attr("y2", 7)
+        .attr("stroke", NAT).attr("stroke-width", 2).attr("stroke-dasharray", "5 3");
+      it.append("span").text("ארצי");
+    }
+  }
+
   function renderBlocs() {
     const box = document.getElementById("blocs");
     const ks = KS.filter((k) => k !== 18);
     const w = width(box), cols = w < 560 ? 2 : 3, rows = Math.ceil(BLOCS.length / cols);
     const pw = w / cols, ph = Math.max(190, tall(box, 380) / rows), m = { t: 26, r: 12, b: 34, l: 40 };
     const svg = newSvg(box, w, ph * rows);
+    selLegend(box, true);
     const vals = BLOCS.flatMap((b, bi) => ks.flatMap((k) => [D.national[k].b[bi], ...state.sel.map((id) => row(k, id)?.b?.[bi])]))
       .filter((v) => v != null);
     const y = d3.scaleLinear().domain([0, Math.min(100, Math.ceil((d3.max(vals) || 10) / 10) * 10)]).range([ph - m.b, m.t]);
@@ -536,6 +582,7 @@
     const box = document.getElementById("invalid");
     const w = width(box), h = tall(box, 394), m = { t: 44, r: 90, b: 48, l: 52 };
     const svg = newSvg(box, w, h);
+    if (state.layers.sel) selLegend(box, false);
     const x = d3.scaleBand().domain(KS).range([m.l, w - m.r]).padding(0.15);
     const y = d3.scaleLinear().domain([0, INVALID_CAP]).range([h - m.b, m.t]);
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
@@ -546,26 +593,27 @@
     svg.append("text").attr("class", "axis-title").attr("transform", `translate(12,${(m.t + h - m.b) / 2}) rotate(-90)`)
       .attr("text-anchor", "middle").text("שיעור קולות פסולים (%)");
 
+    const L = state.layers;
     const cx = (k) => x(k) + x.bandwidth() / 2;
     KS.forEach((k) => {
       const rs = [...rowsByK.get(k).values()].filter((r) => r.ip != null && passes(r.id));
       const shown = rs.filter((r) => r.ip <= INVALID_CAP);
-      svg.append("g").selectAll("circle").data(shown).join("circle")
+      if (L.dots) svg.append("g").selectAll("circle").data(shown).join("circle")
         .attr("cx", (r) => cx(k) + hash(r.id + "-" + k) * x.bandwidth() * 0.8)
         .attr("cy", (r) => y(r.ip)).attr("r", 1.9).attr("fill", DOT_GRAY).attr("opacity", 0.38)
-        .on("mousemove", (e, r) => showTip(e, `<b>${nameOf(r.id)}, ${eLabel(k)}</b>פסולים: ${fmt1(r.ip)}%<br><span class="muted">לחיצה: הוספה/הסרה</span>`))
+        .on("mousemove", (e, r) => showTip(e, `<b>${nameOf(r.id)}, ${eLabel(k)}</b>פסולים: ${fmt1(r.ip)}%`))
         .on("mouseleave", hideTip).attr("class", "clickable").on("click", (e, r) => toggleSel(r.id));
       const med = d3.median(rs, (r) => r.ip);
-      if (med != null) svg.append("line").attr("x1", x(k)).attr("x2", x(k) + x.bandwidth()).attr("y1", y(med)).attr("y2", y(med))
+      if (med != null && L.median) svg.append("line").attr("x1", x(k)).attr("x2", x(k) + x.bandwidth()).attr("y1", y(med)).attr("y2", y(med))
         .attr("stroke", "#0b0b0b").attr("stroke-width", 2.5)
         .on("mousemove", (e) => showTip(e, `<b>${eLabel(k)}</b>חציון: ${fmt1(med)}%<br>יישובים: ${rs.length}`)).on("mouseleave", hideTip);
       const over = rs.length - shown.length;
-      svg.append("text").attr("x", cx(k)).attr("y", m.t - 28).attr("text-anchor", "middle").attr("class", "axis-title")
+      if (L.over) svg.append("text").attr("x", cx(k)).attr("y", m.t - 28).attr("text-anchor", "middle").attr("class", "axis-title")
         .text(`${over} חריגים`);
     });
 
     const labels = [];
-    state.sel.forEach((id, i) => {
+    if (L.sel) state.sel.forEach((id, i) => {
       const pts = KS.map((k) => ({ k, v: row(k, id)?.ip ?? null })).filter((p) => p.v != null);
       const yy = (v) => y(Math.min(v, INVALID_CAP));
       svg.append("path").datum(pts).attr("d", d3.line().x((p) => cx(p.k)).y((p) => yy(p.v)))
@@ -578,10 +626,9 @@
       pts.filter((p) => p.v > INVALID_CAP).forEach((p) => svg.append("text").attr("x", cx(p.k)).attr("y", y(INVALID_CAP) - 9)
         .attr("text-anchor", "middle").attr("class", "direct-label").attr("fill", SEL_COLORS[i])
         .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3).text(`↑ ${fmt1(p.v)}%`));
-      if (pts.length) labels.push({ text: nameOf(id), y: yy(pts[pts.length - 1].v) });
+      if (pts.length) labels.push({ text: nameOf(id), y: yy(pts[pts.length - 1].v), i });
     });
-    spreadLabels(labels, 15).forEach((l) => svg.append("text").attr("x", w - m.r + 8).attr("y", l.y).attr("dy", "0.35em")
-      .attr("text-anchor", "start").attr("class", "direct-label").text(l.text));
+    if (L.sel) endLabels(svg, labels, w - m.r + 8);
   }
 
   // ---------- scatter: correlation ----------
@@ -678,20 +725,23 @@
     const xs = pts.map((p) => p.xv), ys = pts.map((p) => p.yv);
     const mx = d3.mean(xs), my = d3.mean(ys);
     const slope = d3.sum(xs, (v, i) => (v - mx) * (ys[i] - my)) / d3.sum(xs, (v) => (v - mx) ** 2);
+    svg.append("defs").append("clipPath").attr("id", "scatter-clip").append("rect")
+      .attr("x", m.l).attr("y", m.t).attr("width", w - m.l - m.r).attr("height", h - m.t - m.b);
     const [x0, x1] = d3.extent(xs);
-    svg.append("line").attr("x1", x(x0)).attr("x2", x(x1)).attr("y1", y(my + slope * (x0 - mx))).attr("y2", y(my + slope * (x1 - mx)))
+    svg.append("line").attr("clip-path", "url(#scatter-clip)").attr("x1", x(x0)).attr("x2", x(x1)).attr("y1", y(my + slope * (x0 - mx))).attr("y2", y(my + slope * (x1 - mx)))
       .attr("stroke", "#0b0b0b").attr("stroke-width", 1.6).attr("stroke-dasharray", "6 4");
     const stat = xv.ordinal
       ? `מתאם ספירמן (האשכול הוא סדר ולא כמות): <span dir="ltr">ρ = ${pearson(ranks(xs), ranks(ys)).toFixed(2)}</span>`
       : `מתאם פירסון: <span dir="ltr">r = ${pearson(xs, ys).toFixed(2)}</span>`;
     d3.select("#scatter-stat").html(`${stat} &nbsp;·&nbsp; מספר יישובים: <span dir="ltr">n = ${fmtInt(pts.length)}</span>`);
 
+    const selFade = (id) => (state.brushed && !state.brushed.has(id) ? 0.2 : 1);
     state.sel.forEach((id, i) => {
       const p = pts.find((q) => q.id === id);
       if (!p) return;
-      svg.append("path").attr("d", symbolPath(i, 120)).attr("transform", `translate(${x(p.xv + jitter(p))},${y(p.yv)})`)
+      svg.append("path").attr("class", "sel-mark").datum(id).attr("opacity", selFade(id)).attr("d", symbolPath(i, 120)).attr("transform", `translate(${x(p.xv + jitter(p))},${y(p.yv)})`)
         .attr("fill", SEL_COLORS[i]).attr("stroke", "#fff").attr("stroke-width", 1.5);
-      svg.append("text").attr("x", x(p.xv + jitter(p)) - 9).attr("y", y(p.yv) + 4).attr("text-anchor", "end")
+      svg.append("text").attr("class", "sel-mark").datum(id).attr("opacity", selFade(id)).attr("x", x(p.xv + jitter(p)) - 9).attr("y", y(p.yv) + 4).attr("text-anchor", "end")
         .attr("class", "direct-label").attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 3).text(nameOf(id));
     });
 
@@ -707,6 +757,7 @@
       }
       renderMap(); renderBrushInfo();
       dots.attr("fill-opacity", (p) => (state.brushed && !state.brushed.has(p.id) ? 0.08 : 0.45));
+      svg.selectAll(".sel-mark").attr("opacity", selFade);
     });
     svg.insert("g", ":first-child").attr("class", "brush").call(brush);
     renderBrushInfo();
@@ -715,8 +766,7 @@
   function renderBrushInfo() {
     const el = d3.select("#brush-info");
     if (!state.brushed) { el.text("טיפ: גררו מלבן על הגרף כדי לסמן יישובים ולראות אותם במפה. לחיצה מחוץ לסימון מבטלת אותו."); return; }
-    const names = [...state.brushed].map(nameOf).sort((a, b) => a.localeCompare(b, "he"));
-    el.text(`סומנו ${names.length} יישובים (מודגשים במפה): ${names.slice(0, 12).join(", ")}${names.length > 12 ? "…" : ""}`);
+    el.text(`סומנו ${fmtInt(state.brushed.size)} יישובים, והם מודגשים במפה. לחיצה מחוץ למלבן מבטלת את הסימון.`);
   }
 
   // ---------- page UI: filter popover, sticky bar height, enlarge ----------
@@ -727,6 +777,11 @@
     // the filter popover closes on a click anywhere outside it, on Escape, and as soon as the page scrolls
     document.addEventListener("click", (e) => { if (filter.open && !filter.contains(e.target)) filter.open = false; });
     // only a real scroll closes it, not the few pixels a re-render can shift the page by
+    let pressedSummary = false;
+    const summary = filter.querySelector("summary");
+    document.addEventListener("pointerdown", (e) => { pressedSummary = summary.contains(e.target); }, true);
+    summary.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") pressedSummary = true; });
+    filter.addEventListener("toggle", () => { if (filter.open && !pressedSummary) filter.open = false; pressedSummary = false; });
     let openedAt = 0;
     filter.addEventListener("toggle", () => { openedAt = window.scrollY; });
     window.addEventListener("scroll", () => { if (filter.open && Math.abs(window.scrollY - openedAt) > 30) filter.open = false; }, { passive: true });
@@ -736,33 +791,37 @@
     new ResizeObserver(setBarH).observe(bar);
     setBarH();
 
-    // enlarge: one card at a time fills the screen below the controls bar (so filters stay usable) and is redrawn bigger
-    const close = () => {
-      const open = document.querySelector(".card.expanded");
-      if (!open) return;
-      open.classList.remove("expanded");
-      document.body.classList.remove("has-expanded");
-      const b = open.querySelector(".expand-btn");
-      b.textContent = "⤢ הגדלה"; b.setAttribute("aria-label", "הגדלת הגרף למסך מלא");
-      renderAll();
-      open.scrollIntoView({ block: "start" });
-    };
-    document.querySelectorAll(".expand-btn").forEach((b) => b.addEventListener("click", () => {
-      const card = b.closest(".card");
-      if (card.classList.contains("expanded")) return close();
-      close();
-      window.scrollTo({ top: bar.offsetTop - 0 }); // stick the bar first, so the card fits under it
-      card.classList.add("expanded");
-      document.body.classList.add("has-expanded");
-      b.textContent = "✕ סגירה"; b.setAttribute("aria-label", "סגירת התצוגה המוגדלת");
-      renderAll();
-      card.scrollTop = 0;
-    }));
+    document.querySelectorAll(".expand-btn").forEach((b) => b.addEventListener("click", () => expandCard(b.closest(".card"), null)));
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if (filter.open) { filter.open = false; return; }
-      close();
+      closeExpanded();
     });
+  }
+
+  // enlarge: one card at a time fills the screen below the controls bar (so filters stay usable) and is redrawn bigger.
+  // mode "map-only" enlarges just the map, without the dot plot beside it.
+  function closeExpanded() {
+    const open = document.querySelector(".card.expanded");
+    if (!open) return;
+    open.classList.remove("expanded", "map-only");
+    document.body.classList.remove("has-expanded");
+    const b = open.querySelector(".expand-btn");
+    b.textContent = "⤢ הגדלה"; b.setAttribute("aria-label", "הגדלת הגרף למסך מלא");
+    renderAll();
+    open.scrollIntoView({ block: "start" });
+  }
+  function expandCard(card, mode) {
+    if (card.classList.contains("expanded")) return closeExpanded();
+    closeExpanded();
+    window.scrollTo({ top: document.querySelector(".page-head").offsetHeight }); // stick the bar first, so the card fits under it
+    card.classList.add("expanded");
+    if (mode) card.classList.add(mode);
+    document.body.classList.add("has-expanded");
+    const b = card.querySelector(".expand-btn");
+    b.textContent = "✕ סגירה"; b.setAttribute("aria-label", "סגירת התצוגה המוגדלת");
+    renderAll();
+    card.scrollTop = 0;
   }
   // charts inside an enlarged card get the screen height instead of their fixed height
   const tall = (box, h) => (box.closest(".card.expanded") ? Math.max(h, window.innerHeight - (box.closest(".card").getBoundingClientRect().top || 0) - 260) : h);

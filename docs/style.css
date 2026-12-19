@@ -147,3 +147,19 @@ body.has-expanded .back-to-top { display: none; }
 @media (max-width: 860px) {
   .card.expanded { top: 8px; z-index: 30; }
 }
+/* layer toggles */
+fieldset.layers { border: 0; padding: 0; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; }
+fieldset.layers legend { float: right; margin-inline-end: 8px; padding: 0; }
+/* brush rectangle: light, so the dots inside stay readable */
+.brush .selection { fill: #0b0b0b; fill-opacity: 0.05; stroke: #52514e; stroke-dasharray: 4 3; }
+/* locality key above charts that have no line-end labels */
+.sel-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 0.85rem; color: var(--text); margin: 2px 0 6px; }
+.sel-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.sel-legend-item svg { display: inline-block; width: auto; direction: ltr; overflow: visible; }
+/* map legend: brushed localities */
+.swatch.ring { background: #fff; border: 1.5px solid #0b0b0b; border-radius: 50%; }
+.brush-key { display: inline-flex; align-items: center; gap: 4px; }
+.brush-key .btn-ghost { padding: 1px 8px; font-size: 0.8rem; }
+/* enlarge the map alone */
+.card.map-only .grid-2 { grid-template-columns: 1fr; }
+.card.map-only .grid-2 > div:nth-child(2) { display: none; }
