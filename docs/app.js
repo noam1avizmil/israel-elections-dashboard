@@ -9,7 +9,7 @@
   const SEL_SYMBOLS = [d3.symbolCircle, d3.symbolSquare, d3.symbolTriangle];
   const NAT = "#6b6b68";
   const NULL_FILL = "#d9d9d6";
-  const DOT_GRAY = "#9a9a96";
+  const DOT_GRAY = "#a8a7a2";
   const SCATTER_FILL = "#6b6b68";                                   // neutral: hue stays reserved for selected localities
   const MAX_SEL = 3;
   const INVALID_CAP = 4;
@@ -277,7 +277,7 @@
   // ---------- map (overview, System 1) ----------
   function renderMap() {
     const box = document.getElementById("map");
-    const w = width(box), h = box.closest(".card.expanded") ? tall(box, 300) : Math.round(w * 1.55);
+    const w = width(box), h = box.closest(".card.expanded") ? tall(box, 300) : Math.min(640, Math.round(w * 1.55));
     const svg = newSvg(box, w, h);
     const k = state.k, bi = state.bloc;
     // the cluster filter applies to every locality, the selected ones included, so "clear all" really empties the map
@@ -301,11 +301,11 @@
 
     pts.sort((a, b) => (a.v == null ? -1 : b.v == null ? 1 : a.v - b.v));
     const dots = view.append("g").selectAll("circle").data(pts).join("circle")
-      .attr("class", "clickable").attr("r", 3.6)
+      .attr("class", "clickable").attr("r", 2.8)
       .attr("fill", (p) => (p.v == null ? NULL_FILL : color(p.v)))
-      // one thin outline for every dot; a dark outline only marks localities brushed in the scatter (explained in the legend)
-      .attr("stroke", (p) => (brushed && brushed.has(p.id) ? "#0b0b0b" : "#b9b8b3"))
-      .attr("stroke-width", (p) => (brushed && brushed.has(p.id) ? 1.2 : 0.4))
+      // a white hairline separates neighbouring dots; a dark outline only marks localities brushed in the scatter (explained in the legend)
+      .attr("stroke", (p) => (brushed && brushed.has(p.id) ? "#0b0b0b" : "#fff"))
+      .attr("stroke-width", (p) => (brushed && brushed.has(p.id) ? 1.2 : 0.35))
       .attr("opacity", (p) => (brushed && !brushed.has(p.id) ? 0.12 : 1))
       .on("click", (e, p) => toggleSel(p.id))
       .on("mousemove", (e, p) => showTip(e, `<b>${p.l.n}</b>${BLOCS[bi]}: ${pct(p.v)}<br><span class="muted">שיעור הצבעה: ${pct(p.r?.t)}<br>אשכול: ${p.l.c ?? "אין נתון"}</span>`))
@@ -332,9 +332,6 @@
       labs.attr("x", (s) => t.applyX(s.x) - 9).attr("y", (s) => t.applyY(s.y) + 4);
     };
     addZoom(box, svg, "map", d3.zoom().scaleExtent([1, 20]).extent([[0, 0], [w, h]]).translateExtent([[0, 0], [w, h]]), place);
-    d3.select(box).select(".zoom-ctl").append("button").attr("type", "button").attr("class", "btn-ghost")
-      .text(box.closest(".card.map-only") ? "✕ סגירת המפה המוגדלת" : "⤢ הגדלת המפה")
-      .on("click", () => expandCard(box.closest(".card"), "map-only"));
 
     if (!state.clusters.size) svg.append("text").attr("x", w / 2).attr("y", 40).attr("text-anchor", "middle").attr("class", "direct-label")
       .attr("paint-order", "stroke").attr("stroke", "#fff").attr("stroke-width", 4)
@@ -361,8 +358,8 @@
       ls.append("line").attr("x1", xx).attr("x2", xx).attr("y1", 12).attr("y2", 16).attr("stroke", "#52514e");
       ls.append("text").attr("x", xx).attr("y", 28).attr("font-size", 10).attr("fill", "#52514e").attr("text-anchor", "middle").text(v + "%");
     });
-    const top = d3.max(pts, (p) => p.v);
-    lg.append("span").text(`אחוז התמיכה בגוש ${BLOCS[bi]}, ${eLabel(k)}. הערך הגבוה ביותר: ${pct(top)}. אותה סקאלה לכל הגושים, כך שגוון זהה = אותו אחוז.`);
+    const med = d3.median(pts, (p) => p.v);
+    lg.append("span").text(`אחוז התמיכה בגוש ${BLOCS[bi]}, ${eLabel(k)}. ביישוב החציוני: ${pct(med)}. אותה סקאלה לכל הגושים.`);
     lg.append("span").html(`<span class="swatch" style="background:${NULL_FILL}"></span> אין נתון`);
     if (brushed) {
       const b = lg.append("span").attr("class", "brush-key");
@@ -377,13 +374,13 @@
   function dotPlot(container, cats, valueOf, catLabel, onCatClick, title) {
     const box = document.getElementById(container);
     const n = state.sel.length;
-    const w = width(box), rowH = 22 + 10 * n, m = { t: 26, r: 120, b: 36, l: 16 };
+    const w = width(box), rowH = 34 + 12 * n, m = { t: 12, r: 120, b: 36, l: 16 };
     const h = m.t + m.b + rowH * cats.length;
     const svg = newSvg(box, w, h);
     const x0 = d3.scaleLinear().domain([0, 100]).range([m.l, w - m.r]);
     const y = (i) => m.t + rowH * i + rowH / 2;
     // each locality gets its own lane inside the row, so equal or close values never hide one another
-    const lane = (i) => (i - (n - 1) / 2) * 10;
+    const lane = (i) => (i - (n - 1) / 2) * 12;
     if (title) svg.append("text").attr("x", w - m.r).attr("y", 14).attr("text-anchor", "end").attr("class", "axis-title").text(title);
     const clipId = `clip-${container}`;
     svg.append("defs").append("clipPath").attr("id", clipId).append("rect")
@@ -413,22 +410,12 @@
       });
     });
 
-    const place = (t) => {
-      const x = t.rescaleX(x0);
-      const ticks = Math.max(5, Math.round((w - m.l - m.r) / 90));
-      grid.call(d3.axisBottom(x).ticks(ticks).tickSize(-(h - m.t - m.b)).tickFormat(""));
-      axis.call(d3.axisBottom(x).ticks(ticks).tickFormat((d) => d3.format("~r")(d) + "%"));
-      spans.forEach((s) => s.line.attr("x1", x(s.ext[0])).attr("x2", x(s.ext[1])));
-      marks.forEach((mk) => mk.el.attr("transform", `translate(${x(mk.d.v)},${mk.yy})`));
-    };
-    // horizontal zoom only: the rows stay put, the % axis stretches
-    const ext = [[m.l, 0], [w - m.r, h]];
-    const zoom = d3.zoom().scaleExtent([1, 50]).extent(ext).translateExtent(ext);
-    zoom.constrain((t, e, te) => { // keep it horizontal
-      const tt = d3.zoomIdentity.translate(Math.min(te[0][0] * (1 - t.k), Math.max(te[1][0] * (1 - t.k), t.x)), 0).scale(t.k);
-      return tt;
-    });
-    addZoom(box, svg, container, zoom, place);
+    // fixed 0-100% axis, no zoom: the rows are few and every value fits, so a zoom control would only add clutter
+    const x = x0, ticks = 5;
+    grid.call(d3.axisBottom(x).ticks(ticks).tickSize(-(h - m.t - m.b)).tickFormat(""));
+    axis.call(d3.axisBottom(x).ticks(ticks).tickFormat((d) => d + "%"));
+    spans.forEach((s) => s.line.attr("x1", x(s.ext[0])).attr("x2", x(s.ext[1])));
+    marks.forEach((mk) => mk.el.attr("transform", `translate(${x(mk.d.v)},${mk.yy})`));
   }
 
   function renderDot() {
@@ -438,7 +425,7 @@
     if (!state.sel.length) return message("#dot", "בחרו יישוב אחד לפחות כדי לראות את התמיכה בגושים.");
     const missing = state.sel.filter((id) => !row(k, id));
     dotPlot("dot", BLOCS.map((b, i) => i), (bi, id) => row(k, id)?.b?.[bi] ?? null,
-      (bi) => ({ text: BLOCS[bi] }), (bi) => { state.drill = bi; delete state.zoom["dot-lists-chart"]; renderDotLists(); writeUrl(); }, null);
+      (bi) => ({ text: BLOCS[bi] }), (bi) => { state.drill = bi; renderDotLists(); writeUrl(); }, null);
     selLegend(document.getElementById("dot"), false);
     if (missing.length) d3.select("#dot").append("p").attr("class", "note")
       .text(`אין נתונים ב-${eLabel(k)} עבור: ${missing.map(nameOf).join(", ")}`);
@@ -484,16 +471,16 @@
     const box = document.getElementById("turnout");
     const w = width(box), h = tall(box, 340), m = { t: 16, r: 110, b: 48, l: 48 };
     const svg = newSvg(box, w, h);
-    selLegend(box, true);
     const x = d3.scalePoint().domain(KS).range([m.l, w - m.r]).padding(0.3);
     const series = state.sel.map((id, i) => ({ id, i, pts: KS.map((k) => ({ k, v: row(k, id)?.t ?? null })) }));
     const nat = KS.map((k) => ({ k, v: D.national[k]?.t ?? null }));
     const all = [...nat, ...series.flatMap((s) => s.pts)].map((p) => p.v).filter((v) => v != null);
-    const y = d3.scaleLinear().domain([Math.max(0, d3.min(all) - 5), Math.min(110, d3.max(all) + 5)]).nice().range([h - m.b, m.t]);
+    // the axis starts at 0 so the height of a line is proportional to the turnout (no cropped axis)
+    const y = d3.scaleLinear().domain([0, Math.min(100, Math.max(50, d3.max(all) ?? 0) + 5)]).nice().range([h - m.b, m.t]);
 
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
-      .call(d3.axisLeft(y).ticks(6).tickSize(-(w - m.l - m.r)).tickFormat(""));
-    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickFormat((d) => d + "%"));
+      .call(d3.axisLeft(y).ticks(5).tickSize(-(w - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((d) => d + "%"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickFormat(eLabel));
     svg.append("text").attr("class", "axis-title").attr("x", (m.l + w - m.r) / 2).attr("y", h - 8).attr("text-anchor", "middle").text("מערכת בחירות");
     svg.append("text").attr("class", "axis-title").attr("transform", `translate(12,${(m.t + h - m.b) / 2}) rotate(-90)`)
@@ -542,7 +529,11 @@
     const box = document.getElementById("blocs");
     const ks = KS.filter((k) => k !== 18);
     const w = width(box), cols = w < 560 ? 2 : 3, rows = Math.ceil(BLOCS.length / cols);
-    const pw = w / cols, ph = Math.max(190, tall(box, 380) / rows), m = { t: 26, r: 12, b: 34, l: 40 };
+    const pw = w / cols, m = { t: 26, r: 12, b: 34, l: 40 };
+    // every election gets a label; when the step between ticks is too small for "9/2019", the labels tilt
+    const tilt = (pw - m.l - m.r) / (ks.length - 1 + 0.4) < 44;
+    if (tilt) m.b = 50;
+    const ph = Math.max(190 + (tilt ? 16 : 0), tall(box, 380) / rows);
     const svg = newSvg(box, w, ph * rows);
     selLegend(box, true);
     const vals = BLOCS.flatMap((b, bi) => ks.flatMap((k) => [D.national[k].b[bi], ...state.sel.map((id) => row(k, id)?.b?.[bi])]))
@@ -560,8 +551,9 @@
       g.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
         .call(d3.axisLeft(y).ticks(4).tickSize(-(pw - m.l - m.r)).tickFormat(""));
       g.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((d) => d + "%"));
-      g.append("g").attr("class", "axis").attr("transform", `translate(0,${ph - m.b})`)
-        .call(d3.axisBottom(x).tickValues(ks.filter((k, i) => i % 2 === 0)).tickFormat(eLabel));
+      const xa = g.append("g").attr("class", "axis").attr("transform", `translate(0,${ph - m.b})`)
+        .call(d3.axisBottom(x).tickFormat(eLabel));
+      if (tilt) xa.selectAll("text").attr("text-anchor", "end").attr("dx", "-0.4em").attr("dy", "0.5em").attr("transform", "rotate(-40)");
       g.append("path").datum(ks.map((k) => ({ k, v: D.national[k].b[bi] }))).attr("d", line)
         .attr("fill", "none").attr("stroke", NAT).attr("stroke-width", 1.6).attr("stroke-dasharray", "5 4");
       state.sel.forEach((id, i) => {
@@ -582,12 +574,11 @@
     const box = document.getElementById("invalid");
     const w = width(box), h = tall(box, 394), m = { t: 44, r: 90, b: 48, l: 52 };
     const svg = newSvg(box, w, h);
-    if (state.layers.sel) selLegend(box, false);
     const x = d3.scaleBand().domain(KS).range([m.l, w - m.r]).padding(0.15);
     const y = d3.scaleLinear().domain([0, INVALID_CAP]).range([h - m.b, m.t]);
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
-      .call(d3.axisLeft(y).ticks(8).tickSize(-(w - m.l - m.r)).tickFormat(""));
-    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(8).tickFormat((d) => d + "%"));
+      .call(d3.axisLeft(y).ticks(4).tickSize(-(w - m.l - m.r)).tickFormat(""));
+    svg.append("g").attr("class", "axis").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat((d) => d + "%"));
     svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickFormat(eLabel));
     svg.append("text").attr("class", "axis-title").attr("x", (m.l + w - m.r) / 2).attr("y", h - 8).attr("text-anchor", "middle").text("מערכת בחירות");
     svg.append("text").attr("class", "axis-title").attr("transform", `translate(12,${(m.t + h - m.b) / 2}) rotate(-90)`)
@@ -600,7 +591,7 @@
       const shown = rs.filter((r) => r.ip <= INVALID_CAP);
       if (L.dots) svg.append("g").selectAll("circle").data(shown).join("circle")
         .attr("cx", (r) => cx(k) + hash(r.id + "-" + k) * x.bandwidth() * 0.8)
-        .attr("cy", (r) => y(r.ip)).attr("r", 1.9).attr("fill", DOT_GRAY).attr("opacity", 0.38)
+        .attr("cy", (r) => y(r.ip)).attr("r", 1.6).attr("fill", DOT_GRAY).attr("opacity", 0.28)
         .on("mousemove", (e, r) => showTip(e, `<b>${nameOf(r.id)}, ${eLabel(k)}</b>פסולים: ${fmt1(r.ip)}%`))
         .on("mouseleave", hideTip).attr("class", "clickable").on("click", (e, r) => toggleSel(r.id));
       const med = d3.median(rs, (r) => r.ip);
@@ -617,7 +608,7 @@
       const pts = KS.map((k) => ({ k, v: row(k, id)?.ip ?? null })).filter((p) => p.v != null);
       const yy = (v) => y(Math.min(v, INVALID_CAP));
       svg.append("path").datum(pts).attr("d", d3.line().x((p) => cx(p.k)).y((p) => yy(p.v)))
-        .attr("fill", "none").attr("stroke", SEL_COLORS[i]).attr("stroke-width", 1.8);
+        .attr("fill", "none").attr("stroke", SEL_COLORS[i]).attr("stroke-width", 1.2).attr("stroke-opacity", 0.7);
       pts.forEach((p) => svg.append("path").attr("d", symbolPath(i, 90)).attr("transform", `translate(${cx(p.k)},${yy(p.v)})`)
         .attr("fill", SEL_COLORS[i]).attr("stroke", "#fff")
         .on("mousemove", (e) => showTip(e, `<b>${nameOf(id)}, ${eLabel(p.k)}</b>פסולים: ${fmt1(p.v)}%${p.v > INVALID_CAP ? " (מעל הציר)" : ""}`))
@@ -685,7 +676,7 @@
     const y = d3.scaleLinear().domain(d3.extent(pts, (p) => p.yv)).nice().range([h - m.b, m.t]);
     // area proportional to voters (sqrt from 0); a 1.5px floor keeps the smallest localities visible
     const vmax = d3.max(pts, (p) => p.r.vo);
-    const sizeScale = d3.scaleSqrt().domain([0, vmax]).range([0, 12]);
+    const sizeScale = d3.scaleSqrt().domain([0, vmax]).range([0, 9]);
     const size = (v) => Math.max(1.5, sizeScale(v));
 
     svg.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
@@ -707,7 +698,7 @@
       const r = size(v);
       lx -= r;
       sl.append("circle").attr("cx", lx).attr("cy", 0).attr("r", r)
-        .attr("fill", SCATTER_FILL).attr("fill-opacity", 0.45).attr("stroke", "#fff").attr("stroke-width", 0.6);
+        .attr("fill", SCATTER_FILL).attr("fill-opacity", 0.35).attr("stroke", "#fff").attr("stroke-width", 0.6);
       sl.append("text").attr("class", "axis-title").attr("x", lx - r - 4).attr("text-anchor", "end").attr("dy", "0.35em")
         .text(fmtInt(v));
       lx -= r + 10 + String(fmtInt(v)).length * 7;
@@ -716,7 +707,7 @@
     const brushed = state.brushed;
     const dots = svg.append("g").selectAll("circle").data([...pts].sort((a, b) => b.r.vo - a.r.vo)).join("circle")
       .attr("cx", (p) => x(p.xv + jitter(p))).attr("cy", (p) => y(p.yv)).attr("r", (p) => size(p.r.vo))
-      .attr("fill", SCATTER_FILL).attr("fill-opacity", (p) => (brushed && !brushed.has(p.id) ? 0.08 : 0.45))
+      .attr("fill", SCATTER_FILL).attr("fill-opacity", (p) => (brushed && !brushed.has(p.id) ? 0.08 : 0.35))
       .attr("stroke", "#fff").attr("stroke-width", 0.6)
       .on("mousemove", (e, p) => showTip(e, `<b>${nameOf(p.id)}</b>${xv.label}: ${xv.fmt(p.xv)}<br>${yLabel}: ${fmt1(p.yv)}<br><span class="muted">מצביעים: ${fmtInt(p.r.vo)}</span>`))
       .on("mouseleave", hideTip);
@@ -756,7 +747,7 @@
         }).map((p) => p.id));
       }
       renderMap(); renderBrushInfo();
-      dots.attr("fill-opacity", (p) => (state.brushed && !state.brushed.has(p.id) ? 0.08 : 0.45));
+      dots.attr("fill-opacity", (p) => (state.brushed && !state.brushed.has(p.id) ? 0.08 : 0.35));
       svg.selectAll(".sel-mark").attr("opacity", selFade);
     });
     svg.insert("g", ":first-child").attr("class", "brush").call(brush);
