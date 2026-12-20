@@ -1,16 +1,31 @@
-# דפוסי הצבעה ביישובי ישראל 2009-2022
+# דפוסי הצבעה ביישובי ישראל, 2009-2022
 
-פרויקט בקורס ויזואליזציה של מידע. דשבורד אינטראקטיבי לתוצאות הבחירות לכנסת לפי יישוב, עם מאפיינים חברתיים-כלכליים וחינוכיים.
+פרויקט בקורס ויזואליזציה של מידע. הדאשבורד מאפשר לחקור את תוצאות הבחירות לכנסת ברמת היישוב לצד מאפיינים חברתיים-כלכליים וחינוכיים, ולהשוות בין יישובים ומערכות בחירות.
 
-- האתר: `docs/` (GitHub Pages, D3.js v7.9). פותחים את `docs/index.html` דרך שרת מקומי.
-- נתונים: `data/` (מקורות: ועדת הבחירות המרכזית, הלמ״ס). `data/bloc_mapping.csv` הוא סיווג פרשני של הרשימות לגושים.
-- עיבוד מקדים: `python site_build/prepare_site_data.py` בונה את `docs/data/dashboard.json`.
-- בדיקה וצילומי מסך: `python site_build/screenshots.py` (Playwright + Chrome) נכשל אם יש שגיאות בקונסול.
-- סקיצות פרק 3: `python sketches/make_sketches.py`.
+[אתר הפרויקט](https://noam1avizmil.github.io/israel-elections-dashboard/)
 
-## Rebuild
+## הפעלה
+
+לפתיחת הדאשבורד ללא חיבור לאינטרנט, יש לפתוח את קובץ ה-HTML העצמאי `israel-elections-dashboard.html` בדפדפן Chrome.
+
+להפעלה מתוך קוד המקור, יש להריץ את הפקודה הבאה מתיקיית הפרויקט:
+
+```bash
+python -m http.server 8000 --directory docs
 ```
-pip install pandas matplotlib python-docx playwright
-python site_build/prepare_site_data.py
-python site_build/screenshots.py
-```
+
+לאחר מכן יש לפתוח את [http://localhost:8000/](http://localhost:8000/) בדפדפן.
+
+## מבנה הפרויקט
+
+- `docs/` - קוד האתר ונתוני התצוגה.
+- `data/` - קבצי הנתונים ומיפוי הרשימות לגושים פוליטיים.
+- `site_build/` - סקריפטי עיבוד מקדים ובדיקות.
+- `sketches/` - סקיצות העיצוב.
+- `screenshots/` - צילומי מסך מהגרסה המקורית.
+
+## מקורות הנתונים וכלי הפיתוח
+
+הנתונים מבוססים על פרסומי ועדת הבחירות המרכזית והלשכה המרכזית לסטטיסטיקה. סיווג הרשימות לגושים בוצע במסגרת הפרויקט.
+
+האתר נבנה באמצעות HTML, CSS, JavaScript וספריית D3.js.
