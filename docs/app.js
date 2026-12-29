@@ -40,7 +40,7 @@
     correlation:["מתאם","מדד המתאר את הכיוון והעוצמה של קשר בין שני משתנים. ערך חיובי מעיד על נטייה לעלות יחד, ושלילי על נטייה להשתנות בכיוונים מנוגדים. מתאם אינו מוכיח סיבתיות."],
     pearson:["מתאם פירסון","מודד קשר ליניארי בין שני משתנים כמותיים, בטווח שבין ⁦-1⁩ ל-⁦+1⁩. ערך קרוב ל-1 מצביע על קשר ליניארי חיובי חזק, ערך קרוב ל-⁦-1⁩ על קשר שלילי חזק, ו-0 על היעדר קשר ליניארי. אם אחד המשתנים קבוע, המתאם אינו מוגדר."],
     spearman:["מתאם ספירמן","מודד קשר לפי דירוג הערכים ולא לפי גודלם המקורי, בטווח שבין ⁦-1⁩ ל-⁦+1⁩. מתאים גם לערכים שמציינים סדר או דירוג, כמו אשכול חברתי-כלכלי. אם כל הערכים באחד המשתנים זהים, המתאם אינו מוגדר."],
-    trend:["קו מגמה ליניארי","קו ישר המותאם לנקודות ומציג את הכיוון הכללי של הקשר. הוא אינו מוכיח סיבתיות. כאן מוצג רק עבור שני משתנים כמותיים, מתאם מוגדר ושלוש תצפיות לפחות."],
+    trend:["קו מגמה ליניארי","קו ישר המותאם לנקודות ומציג את הכיוון הכללי של הקשר. הקו מוארך עד שולי הגרף, גם מעבר לטווח הנתונים. הוא אינו מוכיח סיבתיות. כאן מוצג רק עבור שני משתנים כמותיים, מתאם מוגדר ושלוש תצפיות לפחות."],
     cluster:["אשכול חברתי-כלכלי","דירוג של הלמ״ס על סמך מדדים כגון הכנסה, השכלה ותעסוקה. 1 הוא האשכול הנמוך ביותר ו-10 הגבוה ביותר. כאן נעשה שימוש בדירוג לשנת 2021."],
     inc:["הכנסה חודשית ממוצעת לנפש","הכנסה חודשית ממוצעת לנפש בשקלים לפי נתוני הלמ״ס לשנת 2021 ברמת הרשות המקומית."],
     deg:["שיעור בעלי תואר אקדמי",`אחוז בני ${isolate("27-54")} בעלי תואר אקדמי, לפי נתוני הלמ״ס לשנת 2021 ברמת הרשות המקומית.`],
@@ -53,7 +53,7 @@
 
   // ---------- state ----------
   let D, BLOCS, ELECTIONS, KS, rowsByK, locs, BORDERS;
-  const state = { ...DEFAULT, sel: [...DEFAULT.sel], slots: Object.fromEntries(DEFAULT.sel.map((id,i)=>[id,i])), drill: null, brushed: null, brushBounds: null, invalidFull: false, clusters: new Set(CLUSTERS), zoom: {}, layers: { dots: true, median: true, sel: true } };
+  const state = { ...DEFAULT, sel: [...DEFAULT.sel], slots: Object.fromEntries(DEFAULT.sel.map((id,i)=>[id,i])), drill: null, blocFocus: null, brushed: null, brushBounds: null, invalidFull: false, clusters: new Set(CLUSTERS), zoom: {}, layers: { dots: true, median: true, sel: true } };
   const tip = document.getElementById("tooltip");
   const conceptTip=document.getElementById("concept-tooltip");
   let activeConcept=null, conceptPinned=false;
@@ -155,6 +155,7 @@
   // Persist scale and the fractional centre of the chart. Recompute the
   // pixel transform for each new SVG and constrain it to the new dimensions.
   const zoomKeys = ["map", "dot", "dot-lists-chart"];
+  let zoomUrlTimer; // dragging fires many zoom events; write the URL once they settle
   function addZoom(box, svg, key, zoom, place) {
     let ready = false;
     const ext = zoom.extent().call(svg.node()), [[x0,y0],[x1,y1]] = ext;
@@ -176,7 +177,7 @@
         minus.property("disabled", k <= minK+1e-7);
         reset.property("disabled", !state.zoom[key]);
         place(t);
-      }).on("end", () => { if (ready) writeUrl(); });
+      }).on("end", () => { if (ready) { clearTimeout(zoomUrlTimer); zoomUrlTimer = setTimeout(writeUrl, 150); } });
     svg.call(zoom).on("dblclick.zoom", null);
     const saved = state.zoom[key];
     let t = d3.zoomIdentity;
@@ -400,7 +401,13 @@
     // layer toggles of the invalid-votes chart
     d3.selectAll("#invalid-layers input").on("change", function () { state.layers[this.value] = this.checked; hideTip(); renderInvalid(); renderInvalidInsight(); writeUrl(); });
     d3.selectAll("input[name=invalid-range]").on("change", function () { state.invalidFull = this.value === "full"; hideTip(); hideConcept(); renderInvalid(); renderInvalidInsight(); writeUrl(); });
+
     d3.select("#brush-clear").on("click", () => { resetBrush(); renderAll(); });
+    // the map is far above the scatter: jump to it to see the brushed localities (an enlarged chart would cover it)
+    d3.select("#brush-to-map").on("click", () => {
+      closeExpanded();
+      document.getElementById("map").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
 
     // real radio buttons: exactly one bloc at a time
     const bp = d3.select("#bloc-picker").selectAll("label").data(BLOCS).join("label").attr("class", "radio");
@@ -449,7 +456,7 @@
   // ---------- map (overview, System 1) ----------
   function renderMap() {
     const box = document.getElementById("map");
-    const w = width(box), h = box.closest(".card.expanded") ? tall(box, 300) : Math.round(w * 1.55);
+    const w = width(box), h = Math.round(w * 1.55);
     const svg = newSvg(box, w, h);
     const k = state.k, bi = state.bloc;
     d3.selectAll("#bloc-picker input").property("disabled",k===18);
@@ -489,19 +496,24 @@
       .on("mousemove", (e, p) => mapTip(e, p.id))
       .on("mouseleave", hideTip);
 
-    // selected localities on top: same colour + shape as in every other chart
-    const selPts = state.sel.map((id) => ({ id, i:colorIndex(id), l: locs[id] })).filter((s) => hasCoords(s.id));
+    // selected localities on top: the fill stays on the map's own colour scale, so they can be compared with
+    // their neighbours; identity (colour + shape, as in every other chart) moves to a thick frame around it
+    const selPts = state.sel.map((id) => ({ id, i:colorIndex(id), l: locs[id], v: row(k, id)?.b?.[bi] ?? null })).filter((s) => hasCoords(s.id));
     selPts.forEach((s) => { [s.x, s.y] = proj([s.l.lon, s.l.lat]); });
     const g = view.append("g");
     const leaders = g.selectAll("line").data(selPts).join("line").attr("class","point-leader")
       .attr("stroke",(s)=>SEL_COLORS[s.i]).attr("stroke-width",0.9).attr("pointer-events","none");
-    const marks = g.selectAll("path").data(selPts).join("path").attr("d", (s) => symbolPath(s.i, 150))
-      .attr("fill", (s) => SEL_COLORS[s.i])
-      .attr("stroke",s=>brushed?.has(s.id)?"#0b0b0b":"#fff").attr("stroke-width",s=>brushed?.has(s.id)?2:1.5)
+    const marks = g.selectAll("g.selected-map-mark").data(selPts).join("g")
       .attr("class", "clickable selected-map-mark").attr("data-id", (s) => s.id)
-      .attr("stroke-dasharray", (s) => !passes(s.id) ? "2 2" : null)
-      .attr("opacity", (s) => (brushed && !brushed.has(s.id) ? 0.25 : 1))
-      .on("click", (e, s) => toggleSel(s.id))
+      .attr("opacity", (s) => (brushed && !brushed.has(s.id) ? 0.25 : 1));
+    // outer edge: white, or black when the locality is also brushed in the scatter
+    marks.append("path").attr("d", (s) => symbolPath(s.i, 190)).attr("fill", "#fff")
+      .attr("stroke", (s) => (brushed?.has(s.id) ? "#0b0b0b" : "#fff")).attr("stroke-width", 6);
+    marks.append("path").attr("class", "sel-frame").attr("d", (s) => symbolPath(s.i, 190)).attr("fill", "#fff")
+      .attr("stroke", (s) => SEL_COLORS[s.i]).attr("stroke-width", 3).attr("stroke-dasharray", (s) => !passes(s.id) ? "3 2" : null);
+    marks.append("path").attr("class", "sel-fill").attr("d", (s) => symbolPath(s.i, 95))
+      .attr("fill", (s) => (s.v == null ? NULL_FILL : color(s.v)));
+    marks.on("click", (e, s) => toggleSel(s.id))
       .on("mousemove", (e, s) => mapTip(e, s.id))
       .on("mouseleave", hideTip);
     const labs = g.selectAll("text").data(selPts).join("text").attr("text-anchor", "start")
@@ -531,7 +543,7 @@
     const lg = d3.select("#map-legend");
     lg.selectAll("*").remove();
     if (k === 18) {
-      lg.append("span").text("ב-2009 אין סיווג לגושים. נקודות הרקע אפורות. צבע היישובים הנבחרים מייצג את זהותם בלבד.");
+      lg.append("span").text("ב-2009 אין סיווג לגושים. לכן כל הנקודות אפורות.");
     } else {
       const lw = 200, ls = lg.append("svg").attr("width", lw + 24).attr("height", 34);
       const grad = ls.append("defs").append("linearGradient").attr("id", "mapgrad");
@@ -545,6 +557,12 @@
       const top = d3.max(pts.filter((p) => passes(p.id)), (p) => p.v);
       lg.append("span").text(`אחוז התמיכה בגוש ${BLOCS[bi]}, ${isolate(eLabel(k))}.${top==null?" אין נתוני תמיכה עבור היישובים שבסינון.":" שיעור התמיכה הגבוה ביותר במפה (בסינון הנוכחי): "+isolate(pct(top))+"."}`);
       lg.append("span").html(`<span class="swatch" style="background:${NULL_FILL}"></span> אין נתון`);
+    }
+    if (selPts.length) {
+      const it = lg.append("span").attr("class", "map-frame-key");
+      it.append("svg").attr("width", 16).attr("height", 16).append("circle").attr("cx", 8).attr("cy", 8).attr("r", 6)
+        .attr("fill", "none").attr("stroke", SEL_COLORS[selPts[0].i]).attr("stroke-width", 2.6);
+      it.append("span").text("מסגרת עבה צבעונית = יישוב שנבחר. המילוי בתוכה לפי סולם הצבעים של המפה.");
     }
     if (brushed) {
       const b = lg.append("span").attr("class", "brush-key");
@@ -576,21 +594,20 @@
       if(line)rows.push(line);return rows;
     }
     const wrapped=labelTexts.map(t=>wrapLabel(t,right-15));
-    const rowH=Math.max(47,Math.max(1,...wrapped.map(t=>t.length))*15+14);
-    const m = { t: 26, r: right, b: 48, l: 20 };
+    const rowH=Math.max(52,Math.max(1,...wrapped.map(t=>t.length))*15+14);
+    const m = { t: 26, r: right, b: 70, l: 20 };
     const h = m.t + m.b + rowH * cats.length;
     const svg = newSvg(box, w, h);
     const x0 = d3.scaleLinear().domain([0, 100]).range([m.l, w - m.r]);
     const y = (i) => m.t + rowH * i + rowH / 2;
-    // Keep the real X values. The optional separation affects only nearby
-    // symbols and only the vertical coordinate within the category row.
+    // X is always the real value. Symbols that would touch are stacked vertically within their row.
     if (title) svg.append("text").attr("x", w - m.r).attr("y", 14).attr("text-anchor", "end").attr("class", "axis-title").text(title);
     const clipId = `clip-${container}`;
     svg.append("defs").append("clipPath").attr("id", clipId).append("rect")
       .attr("x", m.l - 8).attr("y", 0).attr("width", w - m.r - m.l + 16).attr("height", h);
     const grid = svg.append("g").attr("class", "grid").attr("transform", `translate(0,${h - m.b})`);
     const axis = svg.append("g").attr("class", "axis").attr("transform", `translate(0,${h - m.b})`);
-    svg.append("text").attr("class", "axis-title").attr("x", (m.l + w - m.r) / 2).attr("y", h - 4)
+    svg.append("text").attr("class", "axis-title").attr("x", (m.l + w - m.r) / 2).attr("y", h - 26)
       .attr("text-anchor", "middle").text(`אחוז מהקולות הכשרים, ${eLabel(state.k)}`);
     const plot = svg.append("g").attr("clip-path", `url(#${clipId})`);
 
@@ -610,26 +627,37 @@
       wrapped[ci].forEach((line,j)=>label.append("tspan").attr("x",0)
         .attr("y",(j-(wrapped[ci].length-1)/2)*15+4).text(line+(j<wrapped[ci].length-1?" ":"")));
       if(onCatClick)lab.attr("role","button").attr("tabindex",0).attr("aria-label",`הרשימות בגוש ${labText.text}`)
-        .attr("class","clickable").on("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onCatClick(cat);}})
+        .attr("class","clickable dot-cat").on("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onCatClick(cat);}})
         .on("click",()=>onCatClick(cat)).append("title").text("לחיצה: הרשימות בגוש");
+      if(onCatClick){
+        // The highlight is a box behind the text, so neither focus nor selection can cover the name.
+        const bb=label.node().getBBox();
+        lab.insert("rect","text").attr("class","dot-cat-bg").attr("rx",5)
+          .attr("x",bb.x-6).attr("y",bb.y-4).attr("width",bb.width+12).attr("height",bb.height+8);
+      }
+      const stems=rg.selectAll("line.dot-stem").data(vals).join("line").attr("class","dot-stem")
+        .attr("stroke",d=>SEL_COLORS[d.i]).attr("stroke-width",1.5).attr("pointer-events","none");
       const marks=rg.selectAll("path.dot-mark").data(vals).join("path").attr("class","dot-mark")
         .attr("data-id",d=>d.id).attr("data-value",d=>d.v).attr("d",d=>symbolPath(d.i,90))
         .attr("fill",d=>SEL_COLORS[d.i]).attr("stroke","#fff").attr("stroke-width",1).attr("pointer-events","none");
       const hits=rg.append("g").attr("class","dot-hits");
-      rows.push({ci,vals,marks,hits,label:labText.text});
+      rows.push({ci,vals,marks,stems,hits,label:labText.text});
     });
 
     function tooltipFor(group,label) {
       const lines=group.map(d=>`<div class="dot-tip-entry"><span class="dot-tip-symbol" style="color:${SEL_COLORS[d.i]}">${["●","■","▲"][d.i]}</span> ${nameOf(d.id)}: <b dir="ltr">${exactPct(d.v,2)}</b></div>`);
       return `<b>${label} · ${eLabel(state.k)}</b>${group.length>1?"<span class='muted'>"+group.length+" יישובים עם נקודות סמוכות</span>":""}${lines.join("")}`;
     }
+    const LANES=[[0],[-9,9],[-16,0,16]]; // vertical offsets for 1, 2 or 3 touching symbols
     const place = (t) => {
+      updateScroller(t);
       const x=t.rescaleX(x0), xMin=m.l-7, xMax=w-m.r+7;
+      x.domain(x.domain().map(v=>Math.round(v*1e9)/1e9)); // float noise at the ends would drop the 0% / 100% tick
       const ticks=Math.max(3,Math.round((w-m.l-m.r)/58));
       grid.call(d3.axisBottom(x).ticks(ticks).tickSize(-(h-m.t-m.b)).tickFormat(""));
       axis.call(d3.axisBottom(x).ticks(ticks).tickFormat(d=>d3.format("~r")(d)+"%"));
       spans.forEach(s=>s.line.attr("x1",x(s.ext[0])).attr("x2",x(s.ext[1])));
-      rows.forEach(({ci,vals,marks,hits,label})=>{
+      rows.forEach(({ci,vals,marks,stems,hits,label})=>{
         const base=y(ci), visible=vals.filter(d=>x(d.v)>=xMin&&x(d.v)<=xMax).sort((a,b)=>x(a.v)-x(b.v)||a.i-b.i);
         const groups=[];
         for(const d of visible){
@@ -638,12 +666,12 @@
           else groups.push([d]);
         }
         const ys=new Map(vals.map(d=>[d.id,base]));
-        // In separated mode, only colliding symbols move vertically; all isolated points stay on the line.
+        // Touching symbols go above/below the line, always in selection-colour order; isolated ones stay on it.
+        groups.forEach(g=>[...g].sort((a,b)=>a.i-b.i).forEach((d,j)=>ys.set(d.id,base+LANES[g.length-1][j])));
+        stems.attr("x1",d=>x(d.v)).attr("x2",d=>x(d.v)).attr("y1",base).attr("y2",d=>ys.get(d.id));
         marks.attr("transform",d=>`translate(${x(d.v)},${ys.get(d.id)})`);
         const gg=hits.selectAll("g.dot-overlap").data(groups,g=>g.map(d=>d.id).sort().join(",")).join(enter=>{
           const el=enter.append("g").attr("class","dot-overlap");
-          el.append("rect").attr("class","dot-overlap-outline").attr("rx",7).attr("fill","none").attr("stroke","#536f86").attr("stroke-width",1.1).attr("stroke-dasharray","2 2").attr("pointer-events","none");
-          el.append("text").attr("class","dot-overlap-count").attr("text-anchor","middle").attr("pointer-events","none");
           el.append("rect").attr("class","dot-hit").attr("fill","transparent").attr("rx",6).attr("tabindex",0).attr("role","img")
             .on("mousemove",(e,g)=>showTip(e,tooltipFor(g,label))).on("mouseenter",(e,g)=>showTip(e,tooltipFor(g,label)))
             .on("mouseleave",hideTip).on("focus",(e,g)=>showTip(e,tooltipFor(g,label))).on("blur",hideTip)
@@ -654,12 +682,10 @@
         gg.each(function(group){
           const el=d3.select(this), a=Math.max(xMin,x(group[0].v)-7), b=Math.min(xMax,x(group.at(-1).v)+7);
           const top=Math.min(...group.map(d=>ys.get(d.id)))-9, bottom=Math.max(...group.map(d=>ys.get(d.id)))+9;
-          const overlap=false;
-          el.select(".dot-overlap-outline").attr("display",overlap?null:"none").attr("x",a).attr("y",top).attr("width",Math.max(1,b-a)).attr("height",bottom-top);
-          el.select(".dot-overlap-count").attr("display",overlap?null:"none").attr("x",(a+b)/2).attr("y",top-2).text(group.length);
+          const pad=group.length>1?0:5;
           el.select(".dot-hit").datum(group).attr("data-members",group.map(d=>d.id).join(","))
             .attr("aria-label",`${label}: ${group.map(d=>nameOf(d.id)+" "+exactPct(d.v,2)).join(", ")}`)
-            .attr("x",a).attr("y",top-5).attr("width",Math.max(1,b-a)).attr("height",bottom-top+10);
+            .attr("x",a).attr("y",top-pad).attr("width",Math.max(1,b-a)).attr("height",bottom-top+2*pad);
         });
       });
     };
@@ -670,6 +696,43 @@
       const tt = d3.zoomIdentity.translate(Math.min(te[0][0] * (1 - t.k), Math.max(te[1][0] * (1 - t.k), t.x)), 0).scale(t.k);
       return tt;
     });
+
+    // Scroll bar under the axis, shown while zoomed: the track is 0-100%, the thumb is the visible range.
+    // Clicking the track jumps there; the thumb can be dragged or moved with the arrow keys.
+    const trackW=w-m.r-m.l, sc=svg.append("g").attr("class","dot-scroller").attr("transform",`translate(0,${h-12})`).attr("display","none");
+    sc.append("rect").attr("class","scroller-track").attr("x",m.l).attr("y",-4).attr("width",trackW).attr("height",8).attr("rx",4);
+    const thumb=sc.append("rect").attr("class","scroller-thumb").attr("y",-5).attr("height",10).attr("rx",5);
+    const hit=sc.append("rect").attr("class","scroller-hit").attr("x",m.l).attr("y",-11).attr("width",trackW).attr("height",22).attr("rx",5)
+      .attr("fill","transparent").attr("tabindex",0).attr("role","scrollbar").attr("aria-orientation","horizontal")
+      .attr("aria-label","גלילה לאורך ציר האחוזים").attr("aria-valuemin",0).attr("aria-valuemax",100);
+    let scroll={k:1,f:0,tw:trackW}; // f: 0 = left end, 1 = right end
+    function updateScroller(t){
+      const shown=t.k>1+1e-6;
+      sc.attr("display",shown?null:"none");
+      if(!shown){scroll={k:1,f:0,tw:trackW};return;}
+      const f=Math.max(0,Math.min(1,(m.l*(1-t.k)-t.x)/(trackW*(t.k-1)))), tw=Math.max(28,trackW/t.k);
+      scroll={k:t.k,f,tw};
+      thumb.attr("x",m.l+f*(trackW-tw)).attr("width",tw);
+      hit.attr("aria-valuenow",Math.round(f*100));
+    }
+    const scrollTo=(f)=>{
+      const c=Math.max(0,Math.min(1,f)), k=scroll.k;
+      svg.interrupt().call(zoom.transform,d3.zoomIdentity.translate(m.l*(1-k)-c*trackW*(k-1),0).scale(k));
+    };
+    let grab=0;
+    const dragTo=(px)=>scrollTo((px-grab-m.l)/(trackW-scroll.tw));
+    hit.call(d3.drag().on("start",(e)=>{
+      hideTip();
+      const left=m.l+scroll.f*(trackW-scroll.tw);
+      grab=e.x>=left&&e.x<=left+scroll.tw?e.x-left:scroll.tw/2;
+      dragTo(e.x);
+    }).on("drag",(e)=>dragTo(e.x)))
+      .on("keydown",(e)=>{
+        const step=0.8/Math.max(1e-6,scroll.k-1); // 80% of the visible range
+        const f={ArrowLeft:scroll.f-step/4,ArrowRight:scroll.f+step/4,PageUp:scroll.f-step,PageDown:scroll.f+step,Home:0,End:1}[e.key];
+        if(f==null)return;
+        e.preventDefault();scrollTo(f);
+      });
     addZoom(box, svg, container, zoom, place);
   }
 
@@ -696,6 +759,7 @@
     const k = state.k, bi = state.drill;
     const box = d3.select("#dot-lists");
     box.selectAll("*").remove();
+    d3.selectAll("#dot .dot-cat").classed("is-open", (d, i) => i === bi).attr("aria-expanded", (d, i) => i === bi);
     if (bi == null || k === 18 || !state.sel.length) return;
     const meta = D.lists[k];
     let lists = meta.map((l, idx) => ({ ...l, idx })).filter((l) => l.b === BLOCS[bi]);
@@ -822,8 +886,11 @@
   function renderBlocs() {
     const box = document.getElementById("blocs");
     const ks = KS.filter((k) => k !== 18);
-    const w=width(box), cols=w<475?1:w<760?2:3, rows=Math.ceil(BLOCS.length/cols);
-    const pw=w/cols, m={t:26,r:12,b:34,l:40};
+    // enlarged: only the bloc whose button was pressed, on the same % scale as the small charts
+    const focus=box.closest(".card.expanded")?state.blocFocus:null;
+    const shown=focus==null?BLOCS.map((b,i)=>i):[focus];
+    const w=width(box), cols=focus!=null||w<475?1:w<760?2:3, rows=Math.ceil(shown.length/cols);
+    const pw=w/cols, m={t:34,r:12,b:34,l:40};
     const tilt=(pw-m.l-m.r)/(ks.length-1+0.4)<44;
     if(tilt)m.b=58;
     const ph=Math.max(190+(tilt?24:0),tall(box,380)/rows);
@@ -836,9 +903,15 @@
     const line = d3.line().defined((p) => p.v != null).x((p) => x(p.k)).y((p) => y(p.v));
     const listsIn = (k, bi) => D.lists[k].filter((l) => l.b === BLOCS[bi]).map((l) => l.n || `סימול ${l.s}`);
 
-    BLOCS.forEach((b, bi) => {
-      const col = cols - 1 - (bi % cols); // right-to-left reading order: first bloc top-right
-      const g = svg.append("g").attr("transform", `translate(${col * pw},${Math.floor(bi / cols) * ph})`);
+    const svgTop = svg.node().getBoundingClientRect().top - box.getBoundingClientRect().top;
+    shown.forEach((bi, pos) => {
+      const b = BLOCS[bi];
+      const col = cols - 1 - (pos % cols); // right-to-left reading order: first bloc top-right
+      const g = svg.append("g").attr("transform", `translate(${col * pw},${Math.floor(pos / cols) * ph})`);
+      if (focus == null) d3.select(box).append("button").attr("type", "button").attr("class", "btn-ghost panel-expand").attr("data-bloc", bi)
+        .attr("aria-label", `הגדלת הגרף של גוש ${b}`).text("הגדלה ↗")
+        .style("left", col * pw + m.l + "px").style("top", svgTop + Math.floor(pos / cols) * ph + "px")
+        .on("click", () => expandCard(box.closest(".card"), bi));
       const tg = g.append("g").attr("transform", `translate(${pw - m.r},14)`);
       tg.append("text").attr("x", 0).attr("text-anchor", "end").attr("class", "panel-title").text(b);
       g.append("g").attr("class", "grid").attr("transform", `translate(${m.l},0)`)
@@ -1112,15 +1185,19 @@
     // Only a defined correlation gets a numeric coefficient. Ordinal X uses ranks, never a linear regression.
     const xs = pts.map((p) => p.xv), ys = pts.map((p) => p.yv);
     const corr = xv.ordinal ? pearson(ranks(xs), ranks(ys)) : pearson(xs, ys);
-    svg.append("defs").append("clipPath").attr("id", "scatter-clip").append("rect")
-      .attr("x", m.l).attr("y", m.t).attr("width", w - m.l - m.r).attr("height", h - m.t - m.b);
     if (!xv.ordinal && corr != null && pts.length>=3) {
       const mx = d3.mean(xs), my = d3.mean(ys);
       const slope = d3.sum(xs, (v, i) => (v - mx) * (ys[i] - my)) / d3.sum(xs, (v) => (v - mx) ** 2);
-      const [x0, x1] = d3.extent(xs);
-      svg.append("line").attr("class", "scatter-regression").attr("clip-path", "url(#scatter-clip)").attr("x1", x(x0)).attr("x2", x(x1))
-        .attr("y1", y(my + slope * (x0 - mx))).attr("y2", y(my + slope * (x1 - mx)))
-        .attr("stroke", "#0b0b0b").attr("stroke-width", 1.6).attr("stroke-dasharray", "6 4").attr("pointer-events","none");
+      // run the line to the edges of the plot: the full X range, cut where it leaves the Y range
+      const at = (v) => my + slope * (v - mx), [yLo, yHi] = y.domain();
+      const ends = x.domain().map((v) => {
+        const yy = Math.max(yLo, Math.min(yHi, at(v)));
+        return yy === at(v) ? [x(v), y(yy)] : [x(mx + (yy - my) / slope), y(yy)];
+      });
+      // stretch the gaps slightly so the line ends on a dash, not on a gap short of the axis
+      const len = Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]), nDash = Math.max(1, Math.round((len - 6) / 10));
+      svg.append("line").attr("class", "scatter-regression").attr("x1", ends[0][0]).attr("y1", ends[0][1]).attr("x2", ends[1][0]).attr("y2", ends[1][1])
+        .attr("stroke", "#0b0b0b").attr("stroke-width", 1.6).attr("stroke-dasharray", `6 ${Math.max(0, (len - 6) / nDash - 6)}`).attr("pointer-events","none");
     }
     const kind=xv.ordinal?'<button type="button" class="term-help" data-term="spearman">מתאם ספירמן</button>':'<button type="button" class="term-help" data-term="pearson">מתאם פירסון</button>';
     const stat=pts.length<2?`${kind}: אין מספיק יישובים לחישוב (נדרשים לפחות שניים)`
@@ -1184,6 +1261,7 @@
   function renderBrushInfo() {
     const el = d3.select("#brush-info");
     d3.select("#brush-clear").property("hidden", !state.brushBounds);
+    d3.select("#brush-to-map").property("hidden", !state.brushed || ![...state.brushed].some(hasCoords));
     if(!state.brushed){el.text("ניתן לסמן אזור בגרף באמצעות גרירת העכבר כדי להדגיש את היישובים המתאימים במפה.");return;}
     if(!state.brushed.size){el.text("אין יישובים בתוך האזור שסומן. ניתן לשנות את המלבן או לבטל את הסימון.");return;}
     const noCoords = [...state.brushed].filter((id) => !hasCoords(id));
@@ -1217,7 +1295,7 @@
     new ResizeObserver(setBarH).observe(bar);
     setBarH();
 
-    document.querySelectorAll(".expand-btn").forEach((b) => b.addEventListener("click", () => expandCard(b.closest(".card"), null)));
+    document.querySelectorAll(".expand-btn").forEach((b) => b.addEventListener("click", () => expandCard(b.closest(".card"))));
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
       if(scatterPinned){hideTip();return;}
@@ -1227,28 +1305,32 @@
   }
 
   // enlarge: one card at a time fills the screen below the controls bar (so filters stay usable) and is redrawn bigger.
-  // mode "map-only" enlarges just the map, without the dot plot beside it.
+  // The bloc small multiples are enlarged one at a time: bloc is the index of the chart to show.
   function closeExpanded() {
     const open = document.querySelector(".card.expanded");
     if (!open) return;
+    const bloc = state.blocFocus;
+    state.blocFocus = null;
     open.classList.remove("expanded");
     document.body.classList.remove("has-expanded");
     const b = open.querySelector(".expand-btn");
     b.textContent = "הגדלה ↗"; b.setAttribute("aria-label", "הגדלת הגרף למסך מלא");
     renderAll();
     open.scrollIntoView({ block: "start" });
+    (bloc == null ? b : open.querySelector(`.panel-expand[data-bloc="${bloc}"]`))?.focus({ preventScroll: true });
   }
-  function expandCard(card, mode) {
+  function expandCard(card, bloc = null) {
     if (card.classList.contains("expanded")) return closeExpanded();
     closeExpanded();
     window.scrollTo({ top: document.querySelector(".page-head").offsetHeight }); // stick the bar first, so the card fits under it
     card.classList.add("expanded");
-
+    state.blocFocus = bloc;
     document.body.classList.add("has-expanded");
     const b = card.querySelector(".expand-btn");
     b.textContent = "✕ סגירה"; b.setAttribute("aria-label", "סגירת התצוגה המוגדלת");
     renderAll();
     card.scrollTop = 0;
+    b.focus({ preventScroll: true });
   }
   // charts inside an enlarged card get the screen height instead of their fixed height
   const tall = (box, h) => (box.closest(".card.expanded") ? Math.max(h, window.innerHeight - (box.closest(".card").getBoundingClientRect().top || 0) - 260) : h);

@@ -59,11 +59,10 @@
 <p id="loading" class="loading" role="status">טוען נתונים…</p>
 <main>
   <section class="card span-2" id="sec-map">
-    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">הגדלה ↗</button>
     <div class="grid-2">
       <div>
         <h2>איפה כל גוש חזק?</h2>
-        <p class="sub">כל נקודה מייצגת יישוב. ככל שהנקודה כהה יותר, שיעור התמיכה <button type="button" class="term-help" data-term="bloc">בגוש הפוליטי</button> שנבחר גבוה יותר (טווח קבוע: <bdi dir="ltr" class="numeric-range">0%-100%</bdi>). לחיצה על נקודה מוסיפה או מסירה יישוב מההשוואה.</p>
+        <p class="sub">כל נקודה מייצגת יישוב. ככל שהנקודה כהה יותר, שיעור התמיכה <button type="button" class="term-help" data-term="bloc">בגוש הפוליטי</button> שנבחר גבוה יותר (טווח קבוע: <bdi dir="ltr" class="numeric-range">0%-100%</bdi>). לחיצה על נקודה מוסיפה או מסירה יישוב מההשוואה. יישוב שנבחר מסומן במסגרת עבה בצבע ובצורה שלו.</p>
         <fieldset class="bloc-picker" id="bloc-picker"><legend class="note">גוש להצגה במפה:</legend></fieldset>
         <div id="map" class="chart"></div>
         <div id="map-legend" class="legend"></div>
@@ -73,7 +72,7 @@
         <p class="sub">כל נקודה מייצגת יישוב שנבחר, וכל שורה מייצגת גוש. הקו האפור מראה את הפער בין היישובים. לחיצה על שם הגוש מציגה את פירוט הרשימות.</p>
         <details class="example" id="insight-dot"><summary>מה רואים כאן?</summary><p aria-live="polite"></p></details>
         <div class="dot-layout" id="dot-layout">
-          <span class="note">ריחוף מעל נקודות סמוכות מציג את ערכי כל היישובים באותו אזור.</span>
+          <span class="note">כשהערכים קרובים, הסימנים מסודרים זה מעל זה סביב הקו, והמיקום האופקי נשאר מדויק. ריחוף מעל נקודות סמוכות מציג את ערכי כל היישובים באותו אזור.</span>
         </div>
         <div id="dot" class="chart"></div>
         <div id="dot-lists" class="chart"></div>
@@ -90,9 +89,9 @@
   </section>
 
   <section class="card" id="sec-blocs">
-    <button type="button" class="btn-ghost expand-btn" aria-label="הגדלת הגרף למסך מלא">הגדלה ↗</button>
+    <button type="button" class="btn-ghost expand-btn close-only" aria-label="הגדלת הגרף למסך מלא">הגדלה ↗</button>
     <h2>איך השתנתה התמיכה בכל גוש לאורך השנים?</h2>
-    <p class="sub">כל גרף מייצג גוש אחד, באותו טווח אחוזים. הקו המקווקו מייצג את התמיכה הארצית. ריחוף מעל שנה מציג את ערכי היישובים שנבחרו ואת הרשימות ששויכו לגוש באותה מערכת בחירות. הרכב הגושים עשוי להשתנות בין מערכות.</p>
+    <p class="sub">כל גרף מייצג גוש אחד, באותו טווח אחוזים, וניתן להגדיל כל גרף בנפרד. הקו המקווקו מייצג את התמיכה הארצית. ריחוף מעל שנה מציג את ערכי היישובים שנבחרו ואת הרשימות ששויכו לגוש באותה מערכת בחירות. הרכב הגושים עשוי להשתנות בין מערכות.</p>
     <details class="example" id="insight-blocs"><summary>מה רואים כאן?</summary><p aria-live="polite"></p></details>
     <div id="blocs" class="chart"></div>
   </section>
@@ -133,6 +132,7 @@
     <p id="scatter-stat" class="stat" aria-live="polite"></p>
     <div id="scatter" class="chart"></div>
     <p id="brush-info" class="note" aria-live="polite"></p>
+    <button type="button" id="brush-to-map" class="btn-ghost" hidden>הצגה במפה ↑</button>
     <button type="button" id="brush-clear" class="btn-ghost" hidden>ביטול סימון בתרשים הפיזור</button>
   </section>
 </main>
