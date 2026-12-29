@@ -138,7 +138,11 @@ input[type=radio], input[type=checkbox] { min-width: 0; width: auto; padding: 0;
 section.card { scroll-margin-top: calc(var(--controls-h, 90px) + 12px); position: relative; }
 /* enlarge */
 .expand-btn { position: absolute; top: 12px; inset-inline-end: 12px; z-index: 2; padding: 3px 10px; font-size: 0.85rem; }
-section.card > h2:first-of-type, section.card .grid-2 > div:first-child > h2 { padding-inline-end: 90px; }
+section.card > h2:first-of-type { padding-inline-end: 90px; }
+/* the bloc charts are enlarged one by one, so this card's own button only closes */
+.expand-btn.close-only { display: none; }
+.card.expanded .expand-btn.close-only { display: block; }
+.panel-expand { position: absolute; padding: 1px 7px; font-size: .75rem; }
 .card.expanded { position: fixed; z-index: 4; top: calc(var(--controls-h, 90px) + 8px); bottom: 8px;
   left: max(8px, calc((100vw - 1400px) / 2)); right: max(8px, calc((100vw - 1400px) / 2)); overflow: auto;
   box-shadow: 0 0 0 100vmax rgba(20, 20, 20, 0.35); }
@@ -156,17 +160,18 @@ fieldset.layers legend { float: right; margin-inline-end: 8px; padding: 0; }
 .sel-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 0.85rem; color: var(--text); margin: 2px 0 6px; }
 .sel-legend-item { display: inline-flex; align-items: center; gap: 5px; }
 .sel-legend-item svg { display: inline-block; width: auto; direction: ltr; overflow: visible; }
+/* map legend: selected localities */
+.map-frame-key { display: inline-flex; align-items: center; gap: 5px; }
+.map-frame-key svg { flex: none; }
 /* map legend: brushed localities */
 .swatch.ring { background: #fff; border: 1.5px solid #0b0b0b; border-radius: 50%; }
 .brush-key { display: inline-flex; align-items: center; gap: 4px; }
 .brush-key .btn-ghost { padding: 1px 8px; font-size: 0.8rem; }
-/* enlarge the map alone */
-.card.map-only .grid-2 { grid-template-columns: 1fr; }
-.card.map-only .grid-2 > div:nth-child(2) { display: none; }
 
 /* Local bug-fix copy */
 .invalid-range { margin: 8px 0 10px; }
-#brush-clear[hidden] { display: none; }
+#brush-clear[hidden], #brush-to-map[hidden] { display: none; }
+#map { scroll-margin-top: calc(var(--controls-h, 90px) + 12px); }
 .map-missing, .turnout-outliers { color: #52514e; margin: 8px 0 0; }
 
 /* Dashboard v2: quiet academic/editorial styling; chart encodings remain unchanged. */
@@ -303,13 +308,24 @@ input[type=radio],input[type=checkbox] { accent-color:#316789; min-height:0; }
   .scatter-controls select { min-width:0; max-width:100%; }
 }
 
-/* Aligned comparison rows. A small numbered outline identifies a cluster of
-   visually touching marks; the entire cluster has a shared interaction target. */
+/* Aligned comparison rows. Touching marks are stacked around the row line and share one hover target. */
 .dot-layout { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:9px 0 5px; }
 .dot-layout[hidden] { display:none; }
 .dot-layout .check { font-size:.83rem; font-weight:600; color:#334d61; }
 .dot-layout .note { font-size:.76rem; color:#587080; }
-.dot-overlap-count { font-size:10px; font-weight:600; fill:#455f75; paint-order:stroke; stroke:white; stroke-width:2px; }
+/* bloc names: focus and the open bloc are shown by a box behind the text, never an outline over it */
+.dot-cat:focus,.dot-cat:focus-visible { outline:none; }
+.dot-cat-bg { fill:transparent; stroke:transparent; stroke-width:1.5px; }
+.dot-cat:hover .dot-cat-bg { fill:#edf3f7; }
+.dot-cat.is-open .dot-cat-bg { fill:#e5edf4; stroke:#97aebf; }
+.dot-cat:focus-visible .dot-cat-bg { stroke:var(--focus); }
+/* scroll bar of a zoomed dot plot */
+.scroller-track { fill:#e5ebef; }
+.scroller-thumb { fill:#7894a9; }
+.scroller-hit { cursor:pointer; }
+.dot-scroller:hover .scroller-thumb { fill:#55748b; }
+.scroller-hit:focus,.scroller-hit:focus-visible { outline:none; }
+.scroller-hit:focus-visible { stroke:var(--focus); stroke-width:1.5px; }
 .dot-hit,.year-hover { cursor:help; }
 .dot-hit:focus-visible,.year-hover:focus-visible { stroke:#245e95; stroke-width:1.5px; stroke-dasharray:3 2; outline:none; }
 .dot-tip-entry { display:flex; align-items:center; flex-wrap:wrap; gap:3px 5px; margin:3px 0; }
